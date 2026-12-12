@@ -1,0 +1,52 @@
+SEGUIDOR AUTOMÁTICO · JGTA_Seguidor.mq5  (para el ALUMNO)
+=========================================================
+Qué hace: cuando el profesor publica una señal en "Copy Trading" del Journal,
+este EA la abre solo en TU cuenta MT5, con el SL y TP de la señal y un lote
+calculado con TU riesgo. Cuando el profesor cierra la señal, cierra tu copia.
+
+Requisitos
+  - Registrarte en la app Signals (copy.html) y que el profesor te apruebe (usuario ACTIVO).
+  - MT5 abierto con la cuenta. Para que copie 24 h, déjalo en un VPS o en un PC encendido.
+  - Tu oro puede llamarse XAUUSD, XAUUSDm, XAUUSD.a... (ver "Sufijo").
+
+INSTALACIÓN (una sola vez)
+ 1. MT5 > Herramientas > Opciones > Asesores Expertos:
+      - Marca "Permitir WebRequest para las direcciones URL listadas".
+      - Agrega (una por línea):
+            https://securetoken.googleapis.com
+            https://firestore.googleapis.com
+ 2. Archivo > Abrir carpeta de datos > MQL5 > Experts: copia JGTA_Seguidor.mq5.
+ 3. Ábrelo con F4 y compila con F7 (debe decir 0 errors).
+ 4. Arrastra JGTA_Seguidor a un gráfico de XAUUSD.
+ 5. Pestaña Común: marca "Permitir trading algorítmico". Activa el botón
+    "Trading algorítmico" de la barra superior.
+ 6. Pestaña Entradas: pega las PARTES del código de conexión que te muestra la app
+    Signals (Parte 1 en 'PARTE 1', Parte 2 en 'PARTE 2'...). No necesitas correo ni contraseña.
+    Elige cómo calcular el lote (ver abajo). Si tu oro tiene sufijo, ponlo en "Sufijo".
+ 7. Aceptar. Debe verse "JGTA Seguidor | copiando señales del Journal".
+
+ELEGIR TU LOTE
+  LOTE_RIESGO (recomendado): arriesgas X % de tu balance en cada señal (el lote
+      sale de la distancia al SL). Ej: 1 % con cuenta de $5.000 = $50 por operación.
+  LOTE_FIJO: siempre el mismo lote.
+  LOTE_MULT: lote del profesor x tu multiplicador.
+  LOTE_BALANCE: lote del profesor proporcional a tu balance (pon el balance del profesor).
+
+PROTECCIONES (ya vienen activas)
+  - Solo copia señales NUEVAS (posteriores al momento en que enciendes el EA) y
+    de menos de 3 minutos.
+  - No copia si el precio ya se alejó más de 1,00 de la entrada.
+  - Máximo 3 copias abiertas y lote máximo 5.
+  - Si pierdes el 5 % del día, deja de copiar hasta mañana.
+
+MENSAJES DEL PANEL
+  "Código de conexión no válido"   -> copia un código nuevo en la app Signals (si cambiaste tu contraseña, también).
+  "WebRequest error 4014"           -> falta el paso 1.
+  "Sin permiso (403)"               -> tu usuario no está ACTIVO: avisa al profesor.
+  "tu broker no tiene el símbolo"   -> pon el sufijo correcto de tu broker.
+  "señal omitida: el precio..."     -> llegó tarde, es normal; esperas la siguiente.
+  "No pude abrir la copia: ..."     -> revisa trading algorítmico, margen y horario.
+
+Seguridad
+  - Tu código de conexión queda en las Entradas del EA: no compartas capturas de esa ventana.
+  - Este EA solo LEE señales y solo habla con Google (Firebase).

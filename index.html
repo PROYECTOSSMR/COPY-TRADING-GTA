@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Copy Trading · Gold Trading Academy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1116">
+<link rel="icon" href="icon-signals-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-signals.png">
+<style>
+:root{--bg:#0e1116;--card:#171b22;--card2:#1e232c;--line:#2a313c;--tx:#e8ecf1;--mut:#8b95a5;--gold:#e5b94a;--up:#27c281;--dn:#ef5b5b;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input{font:inherit;color:inherit}
+h1,h2,h3{margin:0}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.btn{background:var(--gold);color:#1a1405;border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer}
+.btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line);font-weight:600}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:default}
+input{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px;outline:none}
+input:focus{border-color:var(--gold)}
+label{display:block;font-size:12px;color:var(--mut);margin:0 0 4px}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}
+.err{color:var(--dn);font-size:13px;min-height:18px}
+.hide{display:none!important}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+#login .card{width:100%;max-width:380px;display:grid;gap:12px;margin:0}
+.logo{font-size:26px;font-weight:800;text-align:center}.logo span{color:var(--gold)}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+header .logo{font-size:20px;text-align:left}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--card2);border:1px solid var(--line)}
+.pill.ok{color:var(--up);border-color:#1f5a43}.pill.pe{color:var(--gold);border-color:#5a4a1f}.pill.no{color:var(--dn);border-color:#5a2a2d}
+.code{width:100%;font:12px/1.35 ui-monospace,Consolas,monospace;word-break:break-all;background:#0b0e13;border:1px dashed var(--line);border-radius:10px;padding:10px;max-height:84px;overflow:hidden;position:relative;color:#b9c2cf}
+ol{padding-left:20px;margin:8px 0}li{margin:6px 0}
+.sig{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.sig .r1{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sig .ago{margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.stat b{display:block;font-size:20px}.stat small{color:var(--mut);font-size:12px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111820;border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:9;font-weight:600}
+summary{cursor:pointer;font-weight:700}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1}.tabs button.on{background:var(--gold);color:#1a1405}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--tx)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--mut);font-weight:600;padding:6px 4px}td{padding:8px 4px;border-top:1px solid var(--line)}
+.btn.dng{background:#3a1e22;color:#ff8f8f;border:1px solid #5a2a2d}.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="login" class="hide"><div class="card">
+  <div class="logo">Copy Trading <span>GTA</span></div>
+  <div class="mut" style="text-align:center">Copia las señales del profesor en tu MT5</div>
+  <div id="rgN" class="hide"><label>Tu nombre</label><input id="nom" maxlength="40" autocomplete="name"></div>
+  <div><label>Usuario o correo</label><input id="em" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+  <div><label>Contraseña</label><input id="pw" type="password" autocomplete="current-password"></div>
+  <div class="err" id="lerr"></div>
+  <button class="btn" id="lgo">Entrar</button>
+  <button class="btn sec sm" id="lmod">No tengo cuenta · Registrarme</button>
+  <button class="btn sec sm" id="lreset">Olvidé mi contraseña</button>
+  <div class="mut" style="font-size:12px;text-align:center">Si ya tienes cuenta en el Journal, entra con el mismo usuario y contraseña.</div>
+</div></div>
+
+<div id="app" class="wrap hide">
+  <header><div class="logo">Copy Trading <span>GTA</span></div><div><span id="est" class="pill"></span> <button class="btn sec sm" id="out">Salir</button></div></header>
+  <div id="pend" class="card hide"></div>
+  <div id="ok" class="hide">
+    <div class="card hide" id="adm">
+      <h3>Panel del profesor</h3>
+      <div class="tabs"><button class="btn sec sm on" id="tA">Alumnos</button><button class="btn sec sm" id="tP">Publicar señal</button></div>
+      <div id="pA"><div id="uL" class="mut">Cargando…</div></div>
+      <div id="pP" class="hide">
+        <div class="g2">
+          <div><label>Símbolo</label><input id="spSim" value="XAUUSD"></div>
+          <div><label>Tipo</label><select id="spLado"><option value="buy">COMPRA</option><option value="sell">VENTA</option></select></div>
+          <div><label>Entrada</label><input id="spEnt" type="number" step="0.01" inputmode="decimal"></div>
+          <div><label>Lote (opcional)</label><input id="spLot" type="number" step="0.01" inputmode="decimal"></div>
+          <div><label>Stop loss</label><input id="spSL" type="number" step="0.01" inputmode="decimal"></div>
+          <div><label>Take profit</label><input id="spTP" type="number" step="0.01" inputmode="decimal"></div>
+        </div>
+        <div style="margin-top:10px"><label>Nota (opcional)</label><input id="spNota" maxlength="120"></div>
+        <div class="err" id="spErr"></div>
+        <button class="btn" id="spPub" style="width:100%">Publicar señal</button>
+        <div class="mut" style="font-size:12px;margin-top:6px">Los alumnos con el EA copian la señal solo si el precio sigue cerca y tiene menos de 3 minutos.</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>1 · Conecta tu MT5 (una sola vez)</h3>
+      <p class="mut" style="margin:6px 0 10px">Este código reemplaza tu contraseña dentro de MT5. <b>No lo compartas con nadie.</b></p>
+      <div id="partes"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <a class="btn sec" href="JGTA_Seguidor.mq5" download style="text-decoration:none">Descargar el EA (JGTA_Seguidor)</a>
+      </div>
+      <details style="margin-top:12px"><summary>¿Cómo instalo el EA? (5 pasos)</summary>
+        <ol>
+          <li>En MT5: <b>Herramientas → Opciones → Asesores Expertos</b>. Marca <i>Permitir WebRequest</i> y agrega estas dos direcciones (una por línea):<br><code>https://securetoken.googleapis.com</code><br><code>https://firestore.googleapis.com</code></li>
+          <li><b>Archivo → Abrir carpeta de datos → MQL5 → Experts</b>: pega el archivo descargado. Ábrelo con F4 y pulsa F7 (debe decir 0 errors).</li>
+          <li>Arrastra <b>JGTA_Seguidor</b> a un gráfico de XAUUSD (Navegador: Ctrl+N → Asesores Expertos).</li>
+          <li>Pestaña <b>Común</b>: marca <i>Permitir trading algorítmico</i>.</li>
+          <li>Pestaña <b>Entradas</b>: pega cada parte en <b>Código de conexión, PARTE 1</b>, <b>PARTE 2</b>… (las que veas arriba). Elige tu % de riesgo y pulsa Aceptar.</li>
+        </ol>
+        <div class="mut" style="font-size:13px">Si cambias la contraseña de tu cuenta, entra aquí otra vez y copia el código nuevo.</div>
+      </details>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px">2 · Señales del profesor <span class="mut" style="font-weight:400;font-size:13px" id="ult"></span></h3>
+      <div class="stats" id="stt"></div>
+      <div id="abi"></div>
+      <h3 style="margin:14px 0 8px;font-size:15px">Historial</h3>
+      <div id="his"></div>
+    </div>
+  </div>
+  <div class="mut" style="text-align:center;font-size:12px;margin:16px 0">© <span id="anio"></span> Gold Trading Academy · Las señales son educativas, no son asesoría financiera.</div>
+</div>
+<div class="toast hide" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+var FB={apiKey:"AIzaSyCXmGNXBVFolxqdeRvTVFg-_6iw-NnDCHc",authDomain:"journal-trading-61c9d.firebaseapp.com",projectId:"journal-trading-61c9d",storageBucket:"journal-trading-61c9d.firebasestorage.app",messagingSenderId:"106942864827",appId:"1:106942864827:web:abdd6d2ff5193b1a9af89e"};
+var app=initializeApp(FB),auth=getAuth(app),db=getFirestore(app),ADMIN='RzmhYB8ndpbslZ982ufSluTlxNG3';
+var $=function(i){return document.getElementById(i)};
+$('anio').textContent=new Date().getFullYear();
+function emailDe(u){u=u.trim();if(u.indexOf('@')>0)return u;var s=u.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9._-]/g,'-').replace(/\.{2,}/g,'.').replace(/^[.-]+|[.]+$/g,'');return s.length>=3?s+'@journal.app':''}
+var ES_ADMIN=false,SEN=[];
+var modoReg=false,registrando=false,timer=null,usr=null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(m){var t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.add('hide')},2600)}
+function msgErr(e){var c=(e&&e.code)||'';
+  if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-login-credentials')return 'Correo o contraseña incorrectos.';
+  if(c==='auth/email-already-in-use')return 'Ese correo ya tiene cuenta. Pulsa «Entrar» con tu contraseña.';
+  if(c==='auth/weak-password')return 'La contraseña debe tener al menos 6 caracteres.';
+  if(c==='auth/invalid-email')return 'El correo no es válido.';
+  if(c==='auth/too-many-requests')return 'Demasiados intentos. Espera unos minutos.';
+  if(c==='auth/network-request-failed')return 'Sin conexión a internet.';
+  return 'No se pudo completar ('+(c||'error')+').'}
+function vistaLogin(){clearInterval(timer);$('app').classList.add('hide');$('login').classList.remove('hide');$('lerr').textContent=''}
+$('lmod').onclick=function(){modoReg=!modoReg;$('rgN').classList.toggle('hide',!modoReg);$('lgo').textContent=modoReg?'Crear mi cuenta':'Entrar';this.textContent=modoReg?'Ya tengo cuenta · Entrar':'No tengo cuenta · Registrarme';$('pw').autocomplete=modoReg?'new-password':'current-password';$('lerr').textContent=''};
+$('lgo').onclick=function(){var em=emailDe($('em').value),pw=$('pw').value,er=$('lerr');er.textContent='';
+  if(!em||!pw){er.textContent='Escribe tu usuario (o correo) y contraseña.';return}
+  $('lgo').disabled=true;
+  if(modoReg){var n=$('nom').value.trim();if(!n){er.textContent='Escribe tu nombre.';$('lgo').disabled=false;return}
+    registrando=true;
+    createUserWithEmailAndPassword(auth,em,pw).then(function(c){return setDoc(doc(db,'usuarios',c.user.uid),{nombre:n.slice(0,40),estado:'pendiente',creado:serverTimestamp()}).then(function(){registrando=false;entrar(c.user)})})
+      .catch(function(e){registrando=false;er.textContent=msgErr(e)}).then(function(){$('lgo').disabled=false})}
+  else signInWithEmailAndPassword(auth,em,pw).catch(function(e){er.textContent=msgErr(e)}).then(function(){$('lgo').disabled=false})};
+$('lreset').onclick=function(){var em=emailDe($('em').value),er=$('lerr');if(em&&/@journal\.app$/.test(em)){er.style.color='';er.textContent='Las cuentas con usuario no tienen correo real: pídele al profesor que te cambie la contraseña.';return}if(!em){er.textContent='Escribe tu correo arriba y vuelve a pulsar.';return}
+  sendPasswordResetEmail(auth,em).then(function(){er.style.color='var(--up)';er.textContent='Listo: te enviamos un correo para crear una contraseña nueva (revisa también spam).'}).catch(function(e){er.style.color='';er.textContent=msgErr(e)})};
+$('out').onclick=function(){signOut(auth)};
+onAuthStateChanged(auth,function(u){if(registrando)return;usr=u;if(!u)return vistaLogin();entrar(u)});
+function entrar(u){
+  $('login').classList.add('hide');$('app').classList.remove('hide');$('pend').classList.add('hide');$('ok').classList.add('hide');
+  getDoc(doc(db,'usuarios',u.uid)).then(function(d){
+    if(!d.exists())return setDoc(doc(db,'usuarios',u.uid),{nombre:(u.email||'usuario').split('@')[0].slice(0,40),estado:'pendiente',creado:serverTimestamp()}).then(function(){return {estado:'pendiente'}});
+    return d.data()}).then(function(x){
+    var est=u.uid===ADMIN?'activo':x.estado,p=$('est');
+    p.className='pill '+(est==='activo'?'ok':est==='bloqueado'?'no':'pe');p.textContent=est==='activo'?'Cuenta activa':est==='bloqueado'?'Bloqueada':'Pendiente';
+    if(est==='activo'){ES_ADMIN=(u.uid===ADMIN);$('adm').classList.toggle('hide',!ES_ADMIN);if(ES_ADMIN)panelAdmin();$('ok').classList.remove('hide');partes(u.refreshToken);cargar();clearInterval(timer);timer=setInterval(cargar,15000)}
+    else{var b=$('pend');b.classList.remove('hide');clearInterval(timer);
+      b.innerHTML=est==='bloqueado'?'<h3>Cuenta bloqueada</h3><p class="mut">Habla con tu profesor para reactivarla.</p>':'<h3>Hola '+esc(x.nombre||'')+', ya casi</h3><p class="mut">Tu registro quedó enviado. Cuando el profesor lo apruebe, aquí aparecerá tu código para conectar MT5 y las señales. Vuelve a entrar en un rato.</p><button class="btn sec sm" id="rec">Revisar de nuevo</button>';
+      var r=$('rec');if(r)r.onclick=function(){entrar(u)}}
+  }).catch(function(e){$('pend').classList.remove('hide');$('pend').innerHTML='<p class="dn">No pude cargar tu cuenta ('+esc(e&&e.code||'error')+'). Revisa tu conexión y recarga.</p>'})}
+function partes(tk){var b=$('partes');if(!tk){b.innerHTML='<div class="mut">Vuelve a entrar para generar tu código.</div>';return}
+  var n=Math.ceil(tk.length/120),h='<div class="mut" style="font-size:13px;margin-bottom:6px">Tu código viene en '+n+' parte'+(n>1?'s':'')+' (MT5 acepta textos cortos). Copia cada una en su casilla.</div>';
+  for(var k=0;k<n;k++)h+='<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><label style="margin:0">PARTE '+(k+1)+'</label><button class="btn sm" data-p="'+k+'">Copiar parte '+(k+1)+'</button></div><div class="code" id="pt'+k+'">'+esc(tk.substr(k*120,120))+'</div></div>';
+  b.innerHTML=h;Array.prototype.forEach.call(b.querySelectorAll('button[data-p]'),function(x){x.onclick=function(){var t=$('pt'+x.getAttribute('data-p')).textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Parte '+(+x.getAttribute('data-p')+1)+' copiada')}).catch(function(){toast('Selecciónalo y copia con Ctrl+C')})}})}
+function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return 'ahora mismo';if(m<60)return 'hace '+m+' min';if(m<1440)return 'hace '+Math.round(m/60)+' h';return new Date(t).toLocaleDateString('es-CO')}
+function pts(s){if(s.cierre==null)return null;return s.lado==='buy'?s.cierre-s.entrada:s.entrada-s.cierre}
+function tarj(s,cerr){var rr=Math.abs(s.entrada-s.sl)?Math.abs(s.tp-s.entrada)/Math.abs(s.entrada-s.sl):null,p=pts(s);
+  return '<div class="sig"><div class="r1"><b>'+esc(s.simbolo)+'</b><b class="'+(s.lado==='buy'?'up':'dn')+'">'+(s.lado==='buy'?'COMPRA':'VENTA')+'</b><span>Entrada <b>'+s.entrada+'</b></span><span class="dn">SL <b>'+s.sl+'</b></span><span class="up">TP <b>'+s.tp+'</b></span>'+(rr?'<span class="mut">R:R 1:'+rr.toFixed(2)+'</span>':'')+'<span class="mut ago">'+ago(s.t)+'</span></div>'+
+   (cerr?'<div style="margin-top:4px">'+(s.estado==='cancelada'?'<span class="mut">Cancelada</span>':'Cierre <b>'+s.cierre+'</b> · <b class="'+(p>0?'up':p<0?'dn':'')+'">'+(p>0?'+':'')+(p==null?'-':p.toFixed(2))+' pts</b>')+'</div>':'')+
+   (s.nota?'<div class="mut" style="margin-top:4px">'+esc(s.nota)+'</div>':'')+
+   (ES_ADMIN?'<div class="acts">'+(s.estado==='abierta'?'<button class="btn sm" data-c="tp" data-s="'+s.id+'">Tocó TP</button><button class="btn dng sm" data-c="sl" data-s="'+s.id+'">Tocó SL</button><button class="btn sec sm" data-c="be" data-s="'+s.id+'">Break-even</button><button class="btn sec sm" data-c="px" data-s="'+s.id+'">Otro precio…</button><button class="btn sec sm" data-c="can" data-s="'+s.id+'">Cancelar</button>':'<button class="btn dng sm" data-c="del" data-s="'+s.id+'">Borrar</button>')+'</div>':'')+'</div>'}
+function cargar(){getDocs(collection(db,'senales')).then(function(q){var a=[];q.forEach(function(d){var x=d.data();x.id=d.id;a.push(x)});a.sort(function(x,y){return (y.t||0)-(x.t||0)});SEN=a;
+  var ab=a.filter(function(s){return s.estado==='abierta'}),ce=a.filter(function(s){return s.estado!=='abierta'}),cn=ce.filter(function(s){return pts(s)!=null}),g=cn.filter(function(s){return pts(s)>0.0001}).length,pt=cn.reduce(function(t,s){return t+pts(s)},0);
+  $('stt').innerHTML='<div class="stat"><small>Señales cerradas</small><b>'+cn.length+'</b></div><div class="stat"><small>% de acierto</small><b>'+(cn.length?(g/cn.length*100).toFixed(0)+'%':'-')+'</b></div><div class="stat"><small>Puntos totales</small><b class="'+(pt>=0?'up':'dn')+'">'+(pt>=0?'+':'')+pt.toFixed(2)+'</b></div>';
+  $('abi').innerHTML=ab.length?ab.map(function(s){return tarj(s,false)}).join(''):'<div class="mut" style="padding:8px 0">No hay señales abiertas ahora. Esta pantalla se actualiza sola.</div>';
+  $('his').innerHTML=ce.slice(0,30).map(function(s){return tarj(s,true)}).join('')||'<div class="mut">Aún no hay señales cerradas.</div>';
+  if(ES_ADMIN)Array.prototype.forEach.call(document.querySelectorAll('button[data-c]'),function(b){b.onclick=function(){cierra(b.getAttribute('data-s'),b.getAttribute('data-c'))}});
+  $('ult').textContent='· actualizado '+new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}).catch(function(e){$('abi').innerHTML='<div class="dn">No pude cargar las señales ('+esc(e&&e.code||'error')+').</div>'})}
+function panelAdmin(){
+  $('tA').onclick=function(){$('tA').classList.add('on');$('tP').classList.remove('on');$('pA').classList.remove('hide');$('pP').classList.add('hide')};
+  $('tP').onclick=function(){$('tP').classList.add('on');$('tA').classList.remove('on');$('pP').classList.remove('hide');$('pA').classList.add('hide')};
+  $('spPub').onclick=publica;alumnos()}
+function alumnos(){getDocs(collection(db,'usuarios')).then(function(q){var a=[];q.forEach(function(d){var x=d.data();a.push({id:d.id,nombre:x.nombre,estado:x.estado,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0})});
+  var ord={pendiente:0,activo:1,bloqueado:2};a.sort(function(x,y){return ((ord[x.estado]==null?3:ord[x.estado])-(ord[y.estado]==null?3:ord[y.estado]))||(y.t-x.t)});
+  var pend=a.filter(function(x){return x.estado==='pendiente'}).length;$('tA').textContent='Alumnos'+(pend?' ('+pend+' por aprobar)':'');
+  if(!a.length){$('uL').textContent='Todavía no se ha registrado nadie.';return}
+  var h='<table><thead><tr><th>Alumno</th><th>Estado</th><th></th></tr></thead><tbody>';
+  a.forEach(function(x){var col=x.estado==='activo'?'up':x.estado==='bloqueado'?'dn':'';
+    h+='<tr><td>'+esc(x.nombre)+'<div class="mut" style="font-size:12px">'+(x.t?new Date(x.t).toLocaleDateString('es-CO'):'')+'</div></td><td class="'+col+'"><b>'+esc(x.estado)+'</b></td><td style="text-align:right">'+
+      (x.estado!=='activo'?'<button class="btn sm" data-u="'+x.id+'" data-e="activo">Aprobar</button> ':'')+(x.estado!=='bloqueado'?'<button class="btn dng sm" data-u="'+x.id+'" data-e="bloqueado">Bloquear</button>':'')+'</td></tr>'});
+  $('uL').innerHTML=h+'</tbody></table><button class="btn sec sm" id="uR" style="margin-top:10px">Actualizar lista</button>';
+  $('uR').onclick=alumnos;
+  Array.prototype.forEach.call($('uL').querySelectorAll('button[data-u]'),function(b){b.onclick=function(){b.disabled=true;updateDoc(doc(db,'usuarios',b.getAttribute('data-u')),{estado:b.getAttribute('data-e')}).then(function(){toast(b.getAttribute('data-e')==='activo'?'Alumno aprobado':'Alumno bloqueado');alumnos()}).catch(function(e){b.disabled=false;toast('No se pudo cambiar ('+(e&&e.code||'error')+')')})}})
+ }).catch(function(e){$('uL').innerHTML='<span class="dn">No pude cargar los alumnos ('+esc(e&&e.code||'error')+').</span>'})}
+function nv(i){var v=parseFloat(String($(i).value).replace(',','.'));return isNaN(v)?null:v}
+function publica(){var er=$('spErr');er.textContent='';
+  var s={simbolo:$('spSim').value.trim().toUpperCase()||'XAUUSD',lado:$('spLado').value,entrada:nv('spEnt'),sl:nv('spSL'),tp:nv('spTP'),lote:nv('spLot'),nota:$('spNota').value.trim(),estado:'abierta',t:Date.now()};
+  if(s.entrada==null||s.sl==null||s.tp==null){er.textContent='Pon entrada, SL y TP.';return}
+  if(s.lado==='buy'&&!(s.sl<s.entrada&&s.tp>s.entrada)){er.textContent='En una COMPRA el SL va por debajo de la entrada y el TP por encima.';return}
+  if(s.lado==='sell'&&!(s.sl>s.entrada&&s.tp<s.entrada)){er.textContent='En una VENTA el SL va por encima de la entrada y el TP por debajo.';return}
+  if(s.lote==null)delete s.lote;if(!s.nota)delete s.nota;
+  var id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);$('spPub').disabled=true;
+  setDoc(doc(db,'senales',id),s).then(function(){toast('Señal publicada');$('spPub').disabled=false;['spEnt','spSL','spTP','spLot','spNota'].forEach(function(k){$(k).value=''});cargar()}).catch(function(e){$('spPub').disabled=false;er.textContent='No se pudo publicar ('+(e&&e.code||'error')+').'})}
+function cierra(id,modo){var s=SEN.filter(function(x){return x.id===id})[0];if(!s)return;
+  if(modo==='del'){if(!confirm('¿Borrar esta señal del historial? Los alumnos dejarán de verla.'))return;deleteDoc(doc(db,'senales',id)).then(function(){toast('Borrada');cargar()}).catch(function(e){toast('No se pudo borrar')});return}
+  var u={estado:'cerrada',cerrada:Date.now()};
+  if(modo==='can'){if(!confirm('¿Cancelar esta señal? No cuenta en las estadísticas.'))return;u={estado:'cancelada',cerrada:Date.now()}}
+  else if(modo==='tp')u.cierre=s.tp;else if(modo==='sl')u.cierre=s.sl;else if(modo==='be')u.cierre=s.entrada;
+  else{var p=prompt('Precio de cierre de la señal:');if(p==null)return;p=parseFloat(String(p).replace(',','.'));if(isNaN(p)){toast('Precio no válido');return}u.cierre=p}
+  updateDoc(doc(db,'senales',id),u).then(function(){toast('Señal cerrada');cargar()}).catch(function(e){toast('No se pudo cerrar ('+(e&&e.code||'error')+')')})}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
+</html>

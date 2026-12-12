@@ -1,0 +1,32 @@
+{
+  "name": "Copy Trading · Gold Trading Academy",
+  "short_name": "Copy Trading",
+  "description": "Señales de oro (XAUUSD) y conexión para copiarlas en MT5.",
+  "lang": "es",
+  "id": "copy-trading-gta",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1116",
+  "theme_color": "#0e1116",
+  "icons": [
+    {
+      "src": "icon-signals-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-signals-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-signals-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
