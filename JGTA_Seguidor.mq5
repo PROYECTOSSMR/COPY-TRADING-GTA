@@ -8,7 +8,7 @@
 //|  tu copia. Solo funciona si tu usuario está ACTIVO en el Journal.|
 //+------------------------------------------------------------------+
 #property copyright "Gold Trading Academy"
-#property version   "1.00"
+#property version   "1.10"
 #property description "Copia automáticamente las señales del Journal a esta cuenta"
 
 #include <Trade/Trade.mqh>
@@ -64,6 +64,10 @@ int      g_cerradas = 0;
 int      g_omitidas = 0;
 double   g_balDia = 0;
 int      g_diaRef = -1;
+string   g_uid = "";
+bool     g_cuentaOk = false;
+string   g_cuentaMsg = "verificando tu cuenta…";
+ulong    g_verifMs = 0;
 
 const string PFX = "JGTA:";          // comentario de las copias (JGTA_Senales las ignora)
 const string GV  = "JGTA_SEGUIDOR_"; // variables globales: señales ya procesadas
@@ -212,6 +216,7 @@ bool Login()
          return false;
         }
       g_token = JsonStr(r, "id_token");
+      g_uid = JsonStr(r, "user_id");
       g_tokenMs = GetTickCount64();
       return(StringLen(g_token) > 0);
      }
@@ -224,6 +229,7 @@ bool Login()
       return false;
      }
    g_token = JsonStr(r, "idToken");
+   g_uid = JsonStr(r, "localId");
    g_tokenMs = GetTickCount64();
    return(StringLen(g_token) > 0);
   }
@@ -338,6 +344,99 @@ bool LimiteDiarioAlcanzado()
    return (g_balDia > 0 && (g_balDia - eq) / g_balDia * 100.0 >= InpPerdidaDiaPct);
   }
 //+------------------------------------------------------------------+
+//| Verificación de la cuenta MT5 registrada                          |
+//+------------------------------------------------------------------+
+// devuelve los textos de un campo de tipo lista de Firestore
+void ListaTextos(const string doc, const string key, string &out[])
+  {
+   ArrayResize(out, 0);
+   int p = StringFind(doc, "\"" + key + "\":");
+   if(p < 0)
+      return;
+   int pa = StringFind(doc, "arrayValue", p);
+   if(pa < 0)
+      return;
+   int pv = StringFind(doc, "\"values\"", pa);
+   int pe = StringFind(doc, "}", pa);
+   if(pv < 0 || (pe >= 0 && pv > pe))
+      return; // lista vacía
+   int fin = StringFind(doc, "]", pv);
+   if(fin < 0)
+      return;
+   p = pv;
+   while(true)
+     {
+      p = StringFind(doc, "\"stringValue\":", p);
+      if(p < 0 || p > fin)
+         break;
+      p = StringFind(doc, "\"", p + 14);
+      if(p < 0)
+         break;
+      int q = StringFind(doc, "\"", p + 1);
+      if(q < 0)
+         break;
+      int n = ArraySize(out);
+      ArrayResize(out, n + 1);
+      out[n] = StringSubstr(doc, p + 1, q - p - 1);
+      p = q + 1;
+     }
+  }
+//+------------------------------------------------------------------+
+void VerificaCuenta()
+  {
+   g_verifMs = GetTickCount64();
+   if(StringLen(g_uid) == 0)
+     {
+      g_cuentaOk = false;
+      g_cuentaMsg = "no pude identificar tu usuario";
+      return;
+     }
+   string base = "https://firestore.googleapis.com/v1/projects/" + InpProyecto + "/databases/(default)/documents";
+   string r;
+   int c = Http("GET", base + "/conexiones/" + g_uid, "", r, g_token);
+   if(c == 404)
+     {
+      g_cuentaOk = false;
+      g_cuentaMsg = "NO COPIO: registra tu número de cuenta MT5 en la app Copy Trading";
+      return;
+     }
+   if(c != 200)
+     {
+      g_cuentaOk = false;
+      g_cuentaMsg = (c == -1) ? r : "no pude verificar tu cuenta (HTTP " + (string)c + ")";
+      return;
+     }
+   string reg = Campo(r, "cuenta");
+   string actual = (string)AccountInfoInteger(ACCOUNT_LOGIN);
+   g_cuentaOk = (reg == actual);
+   if(!g_cuentaOk)
+      g_cuentaMsg = "NO COPIO: esta cuenta (" + actual + ") no es la registrada (" + reg + "). Pide al profesor que la cambie.";
+   else
+      g_cuentaMsg = "cuenta verificada";
+   // aviso de uso: guardar la cuenta con la que se conecta este EA
+   string vistas[];
+   ListaTextos(r, "cuentasVistas", vistas);
+   bool esta = false;
+   for(int i = 0; i < ArraySize(vistas); i++)
+      if(vistas[i] == actual)
+         esta = true;
+   string vals = "";
+   for(int i = 0; i < ArraySize(vistas); i++)
+      vals += "{\"stringValue\":\"" + vistas[i] + "\"},";
+   if(!esta)
+      vals += "{\"stringValue\":\"" + actual + "\"},";
+   if(StringLen(vals) > 0)
+      vals = StringSubstr(vals, 0, StringLen(vals) - 1);
+   string name = "projects/" + InpProyecto + "/databases/(default)/documents/conexiones/" + g_uid;
+   string body = "{\"writes\":[{\"update\":{\"name\":\"" + name + "\",\"fields\":{" +
+                 "\"ultimaCuenta\":{\"stringValue\":\"" + actual + "\"}," +
+                 "\"ultimaVez\":{\"integerValue\":\"" + (string)((long)TimeGMT() * 1000) + "\"}," +
+                 "\"cuentasVistas\":{\"arrayValue\":{\"values\":[" + vals + "]}}}}," +
+                 "\"updateMask\":{\"fieldPaths\":[\"ultimaCuenta\",\"ultimaVez\",\"cuentasVistas\"]}}]}";
+   string r2;
+   Http("POST", base + ":commit", body, r2, g_token);
+  }
+//+------------------------------------------------------------------+
 //| Procesar una señal                                               |
 //+------------------------------------------------------------------+
 void Marca(const string id)
@@ -371,6 +470,11 @@ void ProcesaSenal(const string id, const string doc)
       return; // ya copiada
    if(GlobalVariableCheck(GV + id))
       return; // ya la procesé (copiada y cerrada, u omitida)
+   if(!g_cuentaOk)
+     {
+      g_estado = g_cuentaMsg;
+      return;
+     }
 
    long   tMs = (long)StringToInteger(Campo(doc, "t"));
    string simb = Campo(doc, "simbolo");
@@ -472,6 +576,9 @@ void OnTimer()
       Panel();
       return;
      }
+   ulong ahoraV = GetTickCount64();
+   if(g_verifMs == 0 || ahoraV - g_verifMs > (g_cuentaOk ? 300000 : 30000))
+      VerificaCuenta();
    string url = "https://firestore.googleapis.com/v1/projects/" + InpProyecto +
                 "/databases/(default)/documents/senales?pageSize=30&orderBy=t%20desc";
    string r;
@@ -495,8 +602,7 @@ void OnTimer()
      }
    const string K = "/documents/senales/";
    int p = StringFind(r, K);
-   if(p < 0 && g_estado == "iniciando…")
-      g_estado = "conectado · esperando señales";
+
    while(p >= 0)
      {
       int ini = p + StringLen(K);
@@ -509,7 +615,9 @@ void OnTimer()
       ProcesaSenal(id, doc);
       p = sig;
      }
-   if(g_estado == "iniciando…" || StringFind(g_estado, "No pude iniciar") == 0)
+   if(!g_cuentaOk)
+      g_estado = g_cuentaMsg;
+   else if(g_estado == "iniciando…" || StringFind(g_estado, "No pude iniciar") == 0 || StringFind(g_estado, "NO COPIO") == 0)
       g_estado = "conectado · esperando señales";
    Panel();
   }

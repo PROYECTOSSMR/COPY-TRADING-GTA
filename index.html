@@ -52,7 +52,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;colo
 <div id="login" class="hide"><div class="card">
   <div class="logo">Copy Trading <span>GTA</span></div>
   <div class="mut" style="text-align:center">Copia las señales del profesor en tu MT5</div>
-  <div id="rgN" class="hide"><label>Tu nombre</label><input id="nom" maxlength="40" autocomplete="name"></div>
+  <div id="rgN" class="hide" style="display:grid;gap:12px"><div><label>Tu nombre</label><input id="nom" maxlength="40" autocomplete="name"></div><div><label>Número de tu cuenta MT5</label><input id="rcu" inputmode="numeric" maxlength="12" placeholder="ej. 480476155"></div><div><label>Tu broker</label><input id="rbr" maxlength="40" placeholder="ej. Exness"></div></div>
   <div><label>Usuario o correo</label><input id="em" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
   <div><label>Contraseña</label><input id="pw" type="password" autocomplete="current-password"></div>
   <div class="err" id="lerr"></div>
@@ -87,6 +87,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;colo
         <div class="mut" style="font-size:12px;margin-top:6px">Los alumnos con el EA copian la señal solo si el precio sigue cerca y tiene menos de 3 minutos.</div>
       </div>
     </div>
+    <div class="card" id="cta"></div>
     <div class="card">
       <h3>1 · Conecta tu MT5 (una sola vez)</h3>
       <p class="mut" style="margin:6px 0 10px">Este código reemplaza tu contraseña dentro de MT5. <b>No lo compartas con nadie.</b></p>
@@ -156,8 +157,9 @@ $('lgo').onclick=function(){var em=emailDe($('em').value),pw=$('pw').value,er=$(
   if(!em||!pw){er.textContent='Escribe tu usuario (o correo) y contraseña.';return}
   $('lgo').disabled=true;
   if(modoReg){var n=$('nom').value.trim();if(!n){er.textContent='Escribe tu nombre.';$('lgo').disabled=false;return}
+    var cu=$('rcu').value.trim(),br=$('rbr').value.trim();if(!/^\d{5,12}$/.test(cu)){er.textContent='Escribe el número de tu cuenta MT5 (solo números).';$('lgo').disabled=false;return}if(!br){er.textContent='Escribe el nombre de tu broker.';$('lgo').disabled=false;return}
     registrando=true;
-    createUserWithEmailAndPassword(auth,em,pw).then(function(c){return setDoc(doc(db,'usuarios',c.user.uid),{nombre:n.slice(0,40),estado:'pendiente',creado:serverTimestamp()}).then(function(){registrando=false;entrar(c.user)})})
+    createUserWithEmailAndPassword(auth,em,pw).then(function(c){return setDoc(doc(db,'usuarios',c.user.uid),{nombre:n.slice(0,40),estado:'pendiente',creado:serverTimestamp()}).then(function(){return setDoc(doc(db,'conexiones',c.user.uid),{cuenta:cu,broker:br.slice(0,40),creado:serverTimestamp()})}).then(function(){registrando=false;entrar(c.user)})})
       .catch(function(e){registrando=false;er.textContent=msgErr(e)}).then(function(){$('lgo').disabled=false})}
   else signInWithEmailAndPassword(auth,em,pw).catch(function(e){er.textContent=msgErr(e)}).then(function(){$('lgo').disabled=false})};
 $('lreset').onclick=function(){var em=emailDe($('em').value),er=$('lerr');if(em&&/@journal\.app$/.test(em)){er.style.color='';er.textContent='Las cuentas con usuario no tienen correo real: pídele al profesor que te cambie la contraseña.';return}if(!em){er.textContent='Escribe tu correo arriba y vuelve a pulsar.';return}
@@ -171,7 +173,7 @@ function entrar(u){
     return d.data()}).then(function(x){
     var est=u.uid===ADMIN?'activo':x.estado,p=$('est');
     p.className='pill '+(est==='activo'?'ok':est==='bloqueado'?'no':'pe');p.textContent=est==='activo'?'Cuenta activa':est==='bloqueado'?'Bloqueada':'Pendiente';
-    if(est==='activo'){ES_ADMIN=(u.uid===ADMIN);$('adm').classList.toggle('hide',!ES_ADMIN);if(ES_ADMIN)panelAdmin();$('ok').classList.remove('hide');partes(u.refreshToken);cargar();clearInterval(timer);timer=setInterval(cargar,15000)}
+    if(est==='activo'){ES_ADMIN=(u.uid===ADMIN);cuentaCard(u);$('adm').classList.toggle('hide',!ES_ADMIN);if(ES_ADMIN)panelAdmin();$('ok').classList.remove('hide');partes(u.refreshToken);cargar();clearInterval(timer);timer=setInterval(cargar,15000)}
     else{var b=$('pend');b.classList.remove('hide');clearInterval(timer);
       b.innerHTML=est==='bloqueado'?'<h3>Cuenta bloqueada</h3><p class="mut">Habla con tu profesor para reactivarla.</p>':'<h3>Hola '+esc(x.nombre||'')+', ya casi</h3><p class="mut">Tu registro quedó enviado. Cuando el profesor lo apruebe, aquí aparecerá tu código para conectar MT5 y las señales. Vuelve a entrar en un rato.</p><button class="btn sec sm" id="rec">Revisar de nuevo</button>';
       var r=$('rec');if(r)r.onclick=function(){entrar(u)}}
@@ -195,6 +197,13 @@ function cargar(){getDocs(collection(db,'senales')).then(function(q){var a=[];q.
   if(ES_ADMIN)Array.prototype.forEach.call(document.querySelectorAll('button[data-c]'),function(b){b.onclick=function(){cierra(b.getAttribute('data-s'),b.getAttribute('data-c'))}});
   pintaRes();
   $('ult').textContent='· actualizado '+new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}).catch(function(e){$('abi').innerHTML='<div class="dn">No pude cargar las señales ('+esc(e&&e.code||'error')+').</div>'})}
+function ago2(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return 'hace instantes';if(m<60)return 'hace '+m+' min';if(m<1440)return 'hace '+Math.round(m/60)+' h';return 'hace '+Math.round(m/1440)+' d'}
+function cuentaCard(u){var c=$('cta');getDoc(doc(db,'conexiones',u.uid)).then(function(d){
+  if(d.exists()){var x=d.data();c.innerHTML='<h3>Tu cuenta MT5</h3><p style="margin:8px 0"><b>'+esc(x.cuenta)+'</b> · '+esc(x.broker||'')+'</p><div class="mut" style="font-size:13px">El EA solo copia en esta cuenta.'+(x.ultimaVez?' Última conexión del EA: cuenta '+esc(x.ultimaCuenta||'?')+', '+ago2(+x.ultimaVez)+'.':' Aún no se ha conectado el EA.')+' Para cambiarla, pídeselo al profesor.</div>'}
+  else{c.innerHTML='<h3>Registra tu cuenta MT5</h3><p class="mut" style="margin:6px 0 10px">El EA solo copiará señales en la cuenta que registres aquí.</p><div class="g2"><div><label>Número de cuenta</label><input id="ccu" inputmode="numeric" maxlength="12"></div><div><label>Broker</label><input id="cbr" maxlength="40"></div></div><div class="err" id="cer"></div><button class="btn" id="cgu" style="width:100%">Guardar mi cuenta</button>';
+    $('cgu').onclick=function(){var cu=$('ccu').value.trim(),br=$('cbr').value.trim(),er=$('cer');if(!/^\d{5,12}$/.test(cu)){er.textContent='Escribe solo los números de tu cuenta MT5.';return}if(!br){er.textContent='Escribe tu broker.';return}
+      $('cgu').disabled=true;setDoc(doc(db,'conexiones',u.uid),{cuenta:cu,broker:br,creado:serverTimestamp()}).then(function(){toast('Cuenta guardada');cuentaCard(u)}).catch(function(e){$('cgu').disabled=false;er.textContent='No se pudo guardar ('+(e&&e.code||'error')+').'})}}
+ }).catch(function(){c.innerHTML=''})}
 function resultado(s){var p=pts(s);if(p==null)return null;var rk=Math.abs(s.entrada-s.sl)||1,tolT=Math.max(0.3,Math.abs(s.tp-s.entrada)*0.05),tolS=Math.max(0.3,rk*0.05),tipo;
   if(Math.abs(s.cierre-s.tp)<=tolT&&p>0)tipo='TP';else if(Math.abs(s.cierre-s.sl)<=tolS&&p<0)tipo='SL';else if(Math.abs(p)<=Math.max(0.3,rk*0.05))tipo='BE';else tipo=p>0?'Manual ganada':'Manual perdida';
   return {tipo:tipo,pts:p,r:p/rk,usd:s.lote?p*s.lote*100:null,t:s.cerrada||s.t}}
@@ -218,17 +227,24 @@ function panelAdmin(){
   $('tA').onclick=function(){$('tA').classList.add('on');$('tP').classList.remove('on');$('pA').classList.remove('hide');$('pP').classList.add('hide')};
   $('tP').onclick=function(){$('tP').classList.add('on');$('tA').classList.remove('on');$('pP').classList.remove('hide');$('pA').classList.add('hide')};
   $('spPub').onclick=publica;alumnos()}
-function alumnos(){getDocs(collection(db,'usuarios')).then(function(q){var a=[];q.forEach(function(d){var x=d.data();a.push({id:d.id,nombre:x.nombre,estado:x.estado,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0})});
+function alumnos(){Promise.all([getDocs(collection(db,'usuarios')),getDocs(collection(db,'conexiones')).catch(function(){return {forEach:function(){}}})]).then(function(rr){var q=rr[0],cx={};rr[1].forEach(function(d){cx[d.id]=d.data()});var a=[];q.forEach(function(d){var x=d.data();a.push({id:d.id,nombre:x.nombre,estado:x.estado,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0,c:cx[d.id]||null})});
   var ord={pendiente:0,activo:1,bloqueado:2};a.sort(function(x,y){return ((ord[x.estado]==null?3:ord[x.estado])-(ord[y.estado]==null?3:ord[y.estado]))||(y.t-x.t)});
   var pend=a.filter(function(x){return x.estado==='pendiente'}).length;$('tA').textContent='Alumnos'+(pend?' ('+pend+' por aprobar)':'');
   if(!a.length){$('uL').textContent='Todavía no se ha registrado nadie.';return}
   var h='<table><thead><tr><th>Alumno</th><th>Estado</th><th></th></tr></thead><tbody>';
-  a.forEach(function(x){var col=x.estado==='activo'?'up':x.estado==='bloqueado'?'dn':'';
-    h+='<tr><td>'+esc(x.nombre)+'<div class="mut" style="font-size:12px">'+(x.t?new Date(x.t).toLocaleDateString('es-CO'):'')+'</div></td><td class="'+col+'"><b>'+esc(x.estado)+'</b></td><td style="text-align:right">'+
-      (x.estado!=='activo'?'<button class="btn sm" data-u="'+x.id+'" data-e="activo">Aprobar</button> ':'')+(x.estado!=='bloqueado'?'<button class="btn dng sm" data-u="'+x.id+'" data-e="bloqueado">Bloquear</button>':'')+'</td></tr>'});
+  a.forEach(function(x){var col=x.estado==='activo'?'up':x.estado==='bloqueado'?'dn':'',c=x.c,vistas=(c&&c.cuentasVistas)||[],alerta=c&&(vistas.length>1||(c.ultimaCuenta&&c.ultimaCuenta!==c.cuenta));
+    h+='<tr><td>'+esc(x.nombre)+'<div class="mut" style="font-size:12px">'+(x.t?new Date(x.t).toLocaleDateString('es-CO'):'')+'</div>'+
+      (c?'<div style="font-size:12px;margin-top:2px">MT5 <b>'+esc(c.cuenta)+'</b> · '+esc(c.broker||'')+(c.ultimaVez?' · EA '+ago2(+c.ultimaVez):'')+'</div>':'<div class="mut" style="font-size:12px;margin-top:2px">Sin cuenta MT5 registrada</div>')+
+      (alerta?'<div class="dn" style="font-size:12px;margin-top:2px"><b>⚠ Se conectó con otra cuenta:</b> '+esc(vistas.join(', ')||c.ultimaCuenta)+'</div>':'')+
+      '</td><td class="'+col+'"><b>'+esc(x.estado)+'</b></td><td style="text-align:right">'+
+      (x.estado!=='activo'?'<button class="btn sm" data-u="'+x.id+'" data-e="activo">Aprobar</button> ':'')+(x.estado!=='bloqueado'?'<button class="btn dng sm" data-u="'+x.id+'" data-e="bloqueado">Bloquear</button> ':'')+
+      '<button class="btn sec sm" data-cc="'+x.id+'" data-cv="'+esc(c?c.cuenta:'')+'">Cuenta MT5</button>'+(alerta?' <button class="btn sec sm" data-lv="'+x.id+'">Limpiar aviso</button>':'')+'</td></tr>'});
   $('uL').innerHTML=h+'</tbody></table><button class="btn sec sm" id="uR" style="margin-top:10px">Actualizar lista</button>';
   $('uR').onclick=alumnos;
-  Array.prototype.forEach.call($('uL').querySelectorAll('button[data-u]'),function(b){b.onclick=function(){b.disabled=true;updateDoc(doc(db,'usuarios',b.getAttribute('data-u')),{estado:b.getAttribute('data-e')}).then(function(){toast(b.getAttribute('data-e')==='activo'?'Alumno aprobado':'Alumno bloqueado');alumnos()}).catch(function(e){b.disabled=false;toast('No se pudo cambiar ('+(e&&e.code||'error')+')')})}})
+  Array.prototype.forEach.call($('uL').querySelectorAll('button[data-u]'),function(b){b.onclick=function(){b.disabled=true;updateDoc(doc(db,'usuarios',b.getAttribute('data-u')),{estado:b.getAttribute('data-e')}).then(function(){toast(b.getAttribute('data-e')==='activo'?'Alumno aprobado':'Alumno bloqueado');alumnos()}).catch(function(e){b.disabled=false;toast('No se pudo cambiar ('+(e&&e.code||'error')+')')})}});
+  Array.prototype.forEach.call($('uL').querySelectorAll('button[data-cc]'),function(b){b.onclick=function(){var v=prompt('Número de cuenta MT5 de este alumno:',b.getAttribute('data-cv')||'');if(v==null)return;v=v.trim();if(!/^\d{5,12}$/.test(v)){toast('Solo números (5 a 12 dígitos)');return}
+    var id=b.getAttribute('data-cc');setDoc(doc(db,'conexiones',id),{cuenta:v,cuentasVistas:[],ultimaCuenta:v},{merge:true}).then(function(){toast('Cuenta actualizada');alumnos()}).catch(function(e){toast('No se pudo guardar ('+(e&&e.code||'error')+')')})}});
+  Array.prototype.forEach.call($('uL').querySelectorAll('button[data-lv]'),function(b){b.onclick=function(){var id=b.getAttribute('data-lv');updateDoc(doc(db,'conexiones',id),{cuentasVistas:[]}).then(function(){toast('Aviso limpiado');alumnos()}).catch(function(e){toast('No se pudo limpiar')})}})
  }).catch(function(e){$('uL').innerHTML='<span class="dn">No pude cargar los alumnos ('+esc(e&&e.code||'error')+').</span>'})}
 function nv(i){var v=parseFloat(String($(i).value).replace(',','.'));return isNaN(v)?null:v}
 function publica(){var er=$('spErr');er.textContent='';
