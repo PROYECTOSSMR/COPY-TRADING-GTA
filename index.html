@@ -66,6 +66,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;colo
   <header><div class="logo">Copy Trading <span>GTA</span></div><div><span id="est" class="pill"></span> <button class="btn sec sm" id="out">Salir</button></div></header>
   <div id="pend" class="card hide"></div>
   <div id="ok" class="hide">
+    <div class="tabs" id="nav"><button class="btn sec on" data-v="sen">Señales</button><button class="btn sec" data-v="res">Resultados</button></div>
+    <div id="vSen">
     <div class="card hide" id="adm">
       <h3>Panel del profesor</h3>
       <div class="tabs"><button class="btn sec sm on" id="tA">Alumnos</button><button class="btn sec sm" id="tP">Publicar señal</button></div>
@@ -110,6 +112,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;colo
       <h3 style="margin:14px 0 8px;font-size:15px">Historial</h3>
       <div id="his"></div>
     </div>
+    </div>
+    <div id="vRes" class="hide">
+      <div class="card">
+        <h3>Resultados de las señales</h3>
+        <div class="tabs" id="per"><button class="btn sec sm" data-d="1">Hoy</button><button class="btn sec sm" data-d="7">7 días</button><button class="btn sec sm" data-d="30">30 días</button><button class="btn sec sm on" data-d="0">Todo</button></div>
+        <div class="stats" id="rS"></div>
+        <div class="stats" id="rS2"></div>
+        <div id="rG"></div>
+      </div>
+      <div class="card"><h3 style="margin-bottom:8px">Detalle por señal</h3><div id="rL"></div>
+        <div class="mut" style="font-size:12px;margin-top:8px">Puntos = diferencia de precio. R = puntos ÷ distancia al stop loss (1 R es lo que arriesgabas). El dinero usa el lote del profesor (1 lote de oro = 100 onzas, $100 por punto).</div></div>
+    </div>
   </div>
   <div class="mut" style="text-align:center;font-size:12px;margin:16px 0">© <span id="anio"></span> Gold Trading Academy · Las señales son educativas, no son asesoría financiera.</div>
 </div>
@@ -124,7 +138,7 @@ var app=initializeApp(FB),auth=getAuth(app),db=getFirestore(app),ADMIN='RzmhYB8n
 var $=function(i){return document.getElementById(i)};
 $('anio').textContent=new Date().getFullYear();
 function emailDe(u){u=u.trim();if(u.indexOf('@')>0)return u;var s=u.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9._-]/g,'-').replace(/\.{2,}/g,'.').replace(/^[.-]+|[.]+$/g,'');return s.length>=3?s+'@journal.app':''}
-var ES_ADMIN=false,SEN=[];
+var ES_ADMIN=false,SEN=[],PER=0;
 var modoReg=false,registrando=false,timer=null,usr=null;
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function toast(m){var t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.add('hide')},2600)}
@@ -179,7 +193,27 @@ function cargar(){getDocs(collection(db,'senales')).then(function(q){var a=[];q.
   $('abi').innerHTML=ab.length?ab.map(function(s){return tarj(s,false)}).join(''):'<div class="mut" style="padding:8px 0">No hay señales abiertas ahora. Esta pantalla se actualiza sola.</div>';
   $('his').innerHTML=ce.slice(0,30).map(function(s){return tarj(s,true)}).join('')||'<div class="mut">Aún no hay señales cerradas.</div>';
   if(ES_ADMIN)Array.prototype.forEach.call(document.querySelectorAll('button[data-c]'),function(b){b.onclick=function(){cierra(b.getAttribute('data-s'),b.getAttribute('data-c'))}});
+  pintaRes();
   $('ult').textContent='· actualizado '+new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}).catch(function(e){$('abi').innerHTML='<div class="dn">No pude cargar las señales ('+esc(e&&e.code||'error')+').</div>'})}
+function resultado(s){var p=pts(s);if(p==null)return null;var rk=Math.abs(s.entrada-s.sl)||1,tolT=Math.max(0.3,Math.abs(s.tp-s.entrada)*0.05),tolS=Math.max(0.3,rk*0.05),tipo;
+  if(Math.abs(s.cierre-s.tp)<=tolT&&p>0)tipo='TP';else if(Math.abs(s.cierre-s.sl)<=tolS&&p<0)tipo='SL';else if(Math.abs(p)<=Math.max(0.3,rk*0.05))tipo='BE';else tipo=p>0?'Manual ganada':'Manual perdida';
+  return {tipo:tipo,pts:p,r:p/rk,usd:s.lote?p*s.lote*100:null,t:s.cerrada||s.t}}
+function fm(x,d){return (x>=0?'+':'-')+Math.abs(x).toFixed(d==null?2:d)}
+function pintaRes(){if(!$('rS'))return;var lim=PER?Date.now()-PER*86400000:0;if(PER===1){var h=new Date();h.setHours(0,0,0,0);lim=h.getTime()}
+  var a=SEN.filter(function(s){return s.estado==='cerrada'&&s.cierre!=null}).map(function(s){var r=resultado(s);r.s=s;return r}).filter(function(r){return r.t>=lim}).sort(function(x,y){return y.t-x.t});
+  var n=a.length,tp=a.filter(function(r){return r.tipo==='TP'}).length,sl=a.filter(function(r){return r.tipo==='SL'}).length,be=a.filter(function(r){return r.tipo==='BE'}).length,mn=n-tp-sl-be,g=a.filter(function(r){return r.pts>0.0001}).length;
+  var P=a.reduce(function(t,r){return t+r.pts},0),R=a.reduce(function(t,r){return t+r.r},0),U=a.reduce(function(t,r){return t+(r.usd||0)},0),hayU=a.some(function(r){return r.usd!=null});
+  function cc(v){return v>=0?'up':'dn'}
+  $('rS').innerHTML='<div class="stat"><small>Beneficio (puntos)</small><b class="'+cc(P)+'">'+fm(P)+'</b></div><div class="stat"><small>Resultado en R</small><b class="'+cc(R)+'">'+fm(R)+' R</b></div><div class="stat"><small>'+(hayU?'Beneficio ($)':'Beneficio ($)')+'</small><b class="'+(hayU?cc(U):'mut')+'">'+(hayU?(U>=0?'+$':'-$')+Math.abs(U).toLocaleString('en-US',{maximumFractionDigits:0}):'-')+'</b></div>';
+  $('rS2').innerHTML='<div class="stat"><small>Tocaron TP</small><b class="up">'+tp+'</b></div><div class="stat"><small>Tocaron SL</small><b class="dn">'+sl+'</b></div><div class="stat"><small>Acierto · otras</small><b>'+(n?Math.round(g/n*100)+'%':'-')+'<span class="mut" style="font-size:12px;font-weight:400"> · '+(be+mn)+' BE/manual</span></b></div>';
+  var cum=0,pt=[0];a.slice().reverse().forEach(function(r){cum+=r.pts;pt.push(cum)});
+  if(pt.length>2){var W=640,H=150,mx=Math.max.apply(null,pt.concat(0)),mi=Math.min.apply(null,pt.concat(0)),rg=(mx-mi)||1,xs=function(i){return 8+i*(W-16)/(pt.length-1)},ys=function(v){return 10+(mx-v)*(H-20)/rg};
+    var d=pt.map(function(v,i){return (i?'L':'M')+xs(i).toFixed(1)+' '+ys(v).toFixed(1)}).join(' ');
+    $('rG').innerHTML='<div class="mut" style="font-size:12px;margin:6px 0 2px">Curva acumulada (puntos)</div><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;background:var(--card2);border:1px solid var(--line);border-radius:12px"><line x1="8" x2="'+(W-8)+'" y1="'+ys(0).toFixed(1)+'" y2="'+ys(0).toFixed(1)+'" stroke="#3a4252" stroke-dasharray="4 4"/><path d="'+d+'" fill="none" stroke="'+(cum>=0?'#27c281':'#ef5b5b')+'" stroke-width="2.5" stroke-linejoin="round"/></svg>'}else $('rG').innerHTML='';
+  $('rL').innerHTML=a.length?a.map(function(r){var s=r.s,col=r.tipo==='TP'?'up':r.tipo==='SL'?'dn':r.tipo==='BE'?'mut':r.pts>0?'up':'dn',et=r.tipo==='TP'?'Tocó TP':r.tipo==='SL'?'Tocó SL':r.tipo==='BE'?'Break-even':r.tipo;
+    return '<div class="sig"><div class="r1"><b class="'+(s.lado==='buy'?'up':'dn')+'">'+(s.lado==='buy'?'COMPRA':'VENTA')+'</b><span>'+esc(s.simbolo)+'</span><span class="pill '+(col==='up'?'ok':col==='dn'?'no':'')+'">'+et+'</span><span class="mut ago">'+new Date(r.t).toLocaleString('es-CO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></div><div style="margin-top:6px">Entrada <b>'+s.entrada+'</b> → Cierre <b>'+s.cierre+'</b> · <b class="'+col+'">'+fm(r.pts)+' pts</b> · <b class="'+col+'">'+fm(r.r)+' R</b>'+(r.usd!=null?' · <b class="'+col+'">'+(r.usd>=0?'+$':'-$')+Math.abs(r.usd).toFixed(0)+'</b>':'')+'</div></div>'}).join(''):'<div class="mut">No hay señales cerradas en este período.</div>'}
+Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){b.onclick=function(){var v=b.getAttribute('data-v');Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(x){x.classList.toggle('on',x===b)});$('vSen').classList.toggle('hide',v!=='sen');$('vRes').classList.toggle('hide',v!=='res');if(v==='res')pintaRes()}});
+Array.prototype.forEach.call(document.querySelectorAll('#per button'),function(b){b.onclick=function(){PER=+b.getAttribute('data-d');Array.prototype.forEach.call(document.querySelectorAll('#per button'),function(x){x.classList.toggle('on',x===b)});pintaRes()}});
 function panelAdmin(){
   $('tA').onclick=function(){$('tA').classList.add('on');$('tP').classList.remove('on');$('pA').classList.remove('hide');$('pP').classList.add('hide')};
   $('tP').onclick=function(){$('tP').classList.add('on');$('tA').classList.remove('on');$('pP').classList.remove('hide');$('pA').classList.add('hide')};
