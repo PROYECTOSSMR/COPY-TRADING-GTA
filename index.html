@@ -57,7 +57,8 @@ ol{padding-left:20px;margin:8px 0}li{margin:6px 0}
 .tabs button{flex:1;background:transparent;border:0;box-shadow:none;border-radius:11px;color:var(--mut);font-weight:700}
 .tabs button:hover{color:var(--tx);transform:none;background:rgba(255,255,255,.05)}
 .tabs button.on{background:linear-gradient(180deg,#ffd978,#d9a233);color:#1c1204;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px -8px rgba(240,193,90,.7)}
-#nav{margin-top:0}#nav button{padding:13px}
+#nav{margin-top:0}
+.tabs button.on:hover{background:linear-gradient(180deg,#ffd978,#d9a233);color:#1c1204}#nav button{padding:13px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
 .stat{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:16px;padding:13px 14px;position:relative;overflow:hidden}
 .stat:before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(240,193,90,.7),transparent);opacity:.7}
@@ -183,6 +184,208 @@ svg.chart{width:100%;height:auto;border-radius:16px;background:rgba(3,5,10,.5);b
 </div>
 <div class="toast hide" id="toast"></div>
 
+<script>
+window.GTA_DICT={
+"Cuenta activa":["Active account","Conta ativa","Compte actif"],
+"Bloqueada":["Blocked","Bloqueada","Bloqué"],
+"Pendiente":["Pending","Pendente","En attente"],
+"Copia las señales del profesor en tu MT5":["Copy your teacher's signals into your MT5","Copie os sinais do professor no seu MT5","Copiez les signaux du professeur dans votre MT5"],
+"Tu nombre":["Your name","Seu nome","Votre nom"],
+"Número de tu cuenta MT5":["Your MT5 account number","Número da sua conta MT5","Numéro de votre compte MT5"],
+"Tu broker":["Your broker","Sua corretora","Votre courtier"],
+"Usuario o correo":["Username or email","Usuário ou e-mail","Utilisateur ou e-mail"],
+"Contraseña":["Password","Senha","Mot de passe"],
+"Entrar":["Sign in","Entrar","Se connecter"],
+"No tengo cuenta · Registrarme":["I don't have an account · Sign up","Não tenho conta · Cadastrar-me","Pas de compte · S'inscrire"],
+"Ya tengo cuenta · Entrar":["I already have an account · Sign in","Já tenho conta · Entrar","J'ai déjà un compte · Se connecter"],
+"Crear mi cuenta":["Create my account","Criar minha conta","Créer mon compte"],
+"Olvidé mi contraseña":["I forgot my password","Esqueci minha senha","Mot de passe oublié"],
+"Si ya tienes cuenta en el Journal, entra con el mismo usuario y contraseña.":["If you already have a Journal account, sign in with the same username and password.","Se você já tem conta no Journal, entre com o mesmo usuário e senha.","Si vous avez déjà un compte Journal, connectez-vous avec le même utilisateur et mot de passe."],
+"Salir":["Sign out","Sair","Déconnexion"],
+"Señales":["Signals","Sinais","Signaux"],
+"Resultados":["Results","Resultados","Résultats"],
+"Panel del profesor":["Teacher panel","Painel do professor","Panneau du professeur"],
+"Alumnos":["Students","Alunos","Élèves"],
+"Alumno":["Student","Aluno","Élève"],
+"Publicar señal":["Publish signal","Publicar sinal","Publier le signal"],
+"Cargando…":["Loading…","Carregando…","Chargement…"],
+"Símbolo":["Symbol","Símbolo","Symbole"],
+"Tipo":["Type","Tipo","Type"],
+"COMPRA":["BUY","COMPRA","ACHAT"],
+"VENTA":["SELL","VENDA","VENTE"],
+"Entrada":["Entry","Entrada","Entrée"],
+"ENTRADA":["ENTRY","ENTRADA","ENTRÉE"],
+"Lote (opcional)":["Lot (optional)","Lote (opcional)","Lot (facultatif)"],
+"Stop loss":["Stop loss","Stop loss","Stop loss"],
+"STOP LOSS":["STOP LOSS","STOP LOSS","STOP LOSS"],
+"Take profit":["Take profit","Take profit","Take profit"],
+"TAKE PROFIT":["TAKE PROFIT","TAKE PROFIT","TAKE PROFIT"],
+"Nota (opcional)":["Note (optional)","Nota (opcional)","Note (facultatif)"],
+"Los alumnos con el EA copian la señal solo si el precio sigue cerca y tiene menos de 3 minutos.":["Students running the EA copy the signal only if the price is still close and it is less than 3 minutes old.","Os alunos com o EA copiam o sinal somente se o preço continuar próximo e tiver menos de 3 minutos.","Les élèves avec l'EA copient le signal seulement si le prix est encore proche et s'il a moins de 3 minutes."],
+"1 · Conecta tu MT5 (una sola vez)":["1 · Connect your MT5 (one time only)","1 · Conecte seu MT5 (uma única vez)","1 · Connectez votre MT5 (une seule fois)"],
+"Este código reemplaza tu contraseña dentro de MT5.":["This code replaces your password inside MT5.","Este código substitui sua senha dentro do MT5.","Ce code remplace votre mot de passe dans MT5."],
+"No lo compartas con nadie.":["Don't share it with anyone.","Não compartilhe com ninguém.","Ne le partagez avec personne."],
+"Descargar el EA (JGTA_Seguidor)":["Download the EA (JGTA_Seguidor)","Baixar o EA (JGTA_Seguidor)","Télécharger l'EA (JGTA_Seguidor)"],
+"¿Cómo instalo el EA? (5 pasos)":["How do I install the EA? (5 steps)","Como instalo o EA? (5 passos)","Comment installer l'EA ? (5 étapes)"],
+"En MT5:":["In MT5:","No MT5:","Dans MT5 :"],
+"Herramientas → Opciones → Asesores Expertos":["Tools → Options → Expert Advisors","Ferramentas → Opções → Expert Advisors","Outils → Options → Expert Advisors"],
+". Marca":[". Check",". Marque",". Cochez"],
+"Permitir WebRequest":["Allow WebRequest","Permitir WebRequest","Autoriser WebRequest"],
+"y agrega estas dos direcciones (una por línea):":["and add these two addresses (one per line):","e adicione estes dois endereços (um por linha):","et ajoutez ces deux adresses (une par ligne) :"],
+"Archivo → Abrir carpeta de datos → MQL5 → Experts":["File → Open data folder → MQL5 → Experts","Arquivo → Abrir pasta de dados → MQL5 → Experts","Fichier → Ouvrir le dossier de données → MQL5 → Experts"],
+": pega el archivo descargado. Ábrelo con F4 y pulsa F7 (debe decir 0 errors).":[": paste the downloaded file. Open it with F4 and press F7 (it should say 0 errors).",": cole o arquivo baixado. Abra com F4 e pressione F7 (deve dizer 0 errors).",": collez le fichier téléchargé. Ouvrez-le avec F4 et appuyez sur F7 (il doit indiquer 0 errors)."],
+"Arrastra":["Drag","Arraste","Faites glisser"],
+"a un gráfico de XAUUSD (Navegador: Ctrl+N → Asesores Expertos).":["onto an XAUUSD chart (Navigator: Ctrl+N → Expert Advisors).","para um gráfico de XAUUSD (Navegador: Ctrl+N → Expert Advisors).","sur un graphique XAUUSD (Navigateur : Ctrl+N → Expert Advisors)."],
+"Pestaña":["Tab","Aba","Onglet"],
+"Común":["Common","Comum","Commun"],
+": marca":[": check",": marque",": cochez"],
+"Permitir trading algorítmico":["Allow algorithmic trading","Permitir negociação algorítmica","Autoriser le trading algorithmique"],
+"Entradas":["Inputs","Entradas","Paramètres"],
+": pega cada parte en":[": paste each part into",": cole cada parte em",": collez chaque partie dans"],
+"… (las que veas arriba). Elige tu % de riesgo y pulsa Aceptar.":["… (the ones you see above). Choose your risk % and press OK.","… (as que você vê acima). Escolha seu % de risco e pressione OK.","… (celles affichées ci-dessus). Choisissez votre % de risque et appuyez sur OK."],
+"Si cambias la contraseña de tu cuenta, entra aquí otra vez y copia el código nuevo.":["If you change your account password, sign in here again and copy the new code.","Se você mudar a senha da sua conta, entre aqui novamente e copie o novo código.","Si vous changez le mot de passe de votre compte, reconnectez-vous ici et copiez le nouveau code."],
+"2 · Señales del profesor":["2 · Teacher's signals","2 · Sinais do professor","2 · Signaux du professeur"],
+"Historial":["History","Histórico","Historique"],
+"Resultados de las señales":["Signal results","Resultados dos sinais","Résultats des signaux"],
+"Hoy":["Today","Hoje","Aujourd'hui"],
+"7 días":["7 days","7 dias","7 jours"],
+"30 días":["30 days","30 dias","30 jours"],
+"Todo":["All","Tudo","Tout"],
+"Detalle por señal":["Detail by signal","Detalhe por sinal","Détail par signal"],
+"Gold Trading Academy · Las señales son educativas, no son asesoría financiera.":["Gold Trading Academy · Signals are educational and are not financial advice.","Gold Trading Academy · Os sinais são educativos e não são consultoria financeira.","Gold Trading Academy · Les signaux sont éducatifs et ne constituent pas un conseil financier."],
+"ej. 480476155":["e.g. 480476155","ex.: 480476155","ex. 480476155"],
+"ej. Exness":["e.g. Exness","ex.: Exness","ex. Exness"],
+"Escribe tu correo arriba y vuelve a pulsar.":["Type your email above and press again.","Digite seu e-mail acima e clique novamente.","Saisissez votre e-mail ci-dessus et appuyez à nouveau."],
+"Ese correo ya tiene cuenta. Pulsa «Entrar» con tu contraseña.":["That email already has an account. Press “Sign in” with your password.","Esse e-mail já tem conta. Clique em «Entrar» com sua senha.","Cet e-mail a déjà un compte. Appuyez sur « Se connecter » avec votre mot de passe."],
+"Escribe tu usuario (o correo) y contraseña.":["Enter your username (or email) and password.","Digite seu usuário (ou e-mail) e senha.","Saisissez votre utilisateur (ou e-mail) et votre mot de passe."],
+"Escribe el número de tu cuenta MT5 (solo números).":["Enter your MT5 account number (digits only).","Digite o número da sua conta MT5 (somente números).","Saisissez votre numéro de compte MT5 (chiffres uniquement)."],
+"Listo: te enviamos un correo para crear una contraseña nueva (revisa también spam).":["Done: we sent you an email to create a new password (check spam too).","Pronto: enviamos um e-mail para criar uma nova senha (verifique também o spam).","C'est fait : nous vous avons envoyé un e-mail pour créer un nouveau mot de passe (vérifiez aussi les spams)."],
+"Cuenta bloqueada":["Account blocked","Conta bloqueada","Compte bloqué"],
+"Habla con tu profesor para reactivarla.":["Talk to your teacher to reactivate it.","Fale com seu professor para reativá-la.","Parlez à votre professeur pour la réactiver."],
+"Tu registro quedó enviado. Cuando el profesor lo apruebe, aquí aparecerá tu código para conectar MT5 y las señales. Vuelve a entrar en un rato.":["Your registration was sent. Once the teacher approves it, your code to connect MT5 and the signals will appear here. Sign in again in a while.","Seu cadastro foi enviado. Quando o professor aprovar, seu código para conectar o MT5 e os sinais aparecerão aqui. Entre novamente daqui a pouco.","Votre inscription a été envoyée. Quand le professeur l'aura approuvée, votre code pour connecter MT5 et les signaux apparaîtra ici. Reconnectez-vous dans un moment."],
+"Revisar de nuevo":["Check again","Verificar novamente","Vérifier à nouveau"],
+"Vuelve a entrar para generar tu código.":["Sign in again to generate your code.","Entre novamente para gerar seu código.","Reconnectez-vous pour générer votre code."],
+"Selecciónalo y copia con Ctrl+C":["Select it and copy with Ctrl+C","Selecione e copie com Ctrl+C","Sélectionnez-le et copiez avec Ctrl+C"],
+"Solo números (5 a 12 dígitos)":["Digits only (5 to 12)","Somente números (5 a 12 dígitos)","Chiffres uniquement (5 à 12)"],
+"Pon entrada, SL y TP.":["Enter the entry, SL and TP.","Informe a entrada, SL e TP.","Indiquez l'entrée, le SL et le TP."],
+"¿Borrar esta señal del historial? Los alumnos dejarán de verla.":["Delete this signal from the history? Students will no longer see it.","Apagar este sinal do histórico? Os alunos deixarão de vê-lo.","Supprimer ce signal de l'historique ? Les élèves ne le verront plus."],
+"¿Cancelar esta señal? No cuenta en las estadísticas.":["Cancel this signal? It won't count in the statistics.","Cancelar este sinal? Ele não conta nas estatísticas.","Annuler ce signal ? Il ne comptera pas dans les statistiques."],
+"Aún no hay señales cerradas.":["There are no closed signals yet.","Ainda não há sinais encerrados.","Aucun signal clôturé pour le moment."],
+"No hay señales abiertas ahora. Esta pantalla se actualiza sola.":["There are no open signals right now. This screen updates by itself.","Não há sinais abertos agora. Esta tela se atualiza sozinha.","Aucun signal ouvert pour le moment. Cet écran se met à jour tout seul."],
+"No hay señales cerradas en este período.":["There are no closed signals in this period.","Não há sinais encerrados neste período.","Aucun signal clôturé sur cette période."],
+"Puntos totales":["Total points","Pontos totais","Points totaux"],
+"Resultado en R":["Result in R","Resultado em R","Résultat en R"],
+"Señales cerradas":["Closed signals","Sinais encerrados","Signaux clôturés"],
+"% de acierto":["% win rate","% de acerto","% de réussite"],
+"Beneficio (puntos)":["Profit (points)","Lucro (pontos)","Profit (points)"],
+"Beneficio ($)":["Profit ($)","Lucro ($)","Profit ($)"],
+"Curva acumulada (puntos)":["Cumulative curve (points)","Curva acumulada (pontos)","Courbe cumulée (points)"],
+"Tocaron TP":["Hit TP","Atingiram TP","TP touchés"],
+"Tocaron SL":["Hit SL","Atingiram SL","SL touchés"],
+"Acierto · otras":["Win rate · others","Acerto · outras","Réussite · autres"],
+"Tocó TP":["Hit TP","Atingiu TP","TP touché"],
+"Tocó SL":["Hit SL","Atingiu SL","SL touché"],
+"Break-even":["Break-even","Break-even","Break-even"],
+"Otro precio…":["Other price…","Outro preço…","Autre prix…"],
+"Cancelar":["Cancel","Cancelar","Annuler"],
+"Cancelada":["Cancelled","Cancelado","Annulé"],
+"Borrar":["Delete","Apagar","Supprimer"],
+"Cierre":["Close","Fechamento","Clôture"],
+"→ Cierre":["→ Close","→ Fechamento","→ Clôture"],
+"ahora mismo":["right now","agora mesmo","à l'instant"],
+"hace instantes":["moments ago","há instantes","à l'instant"],
+"Aprobar":["Approve","Aprovar","Approuver"],
+"Bloquear":["Block","Bloquear","Bloquer"],
+"Cuenta MT5":["MT5 account","Conta MT5","Compte MT5"],
+"Tu cuenta MT5":["Your MT5 account","Sua conta MT5","Votre compte MT5"],
+"Registra tu cuenta MT5":["Register your MT5 account","Cadastre sua conta MT5","Enregistrez votre compte MT5"],
+"Número de cuenta":["Account number","Número da conta","Numéro de compte"],
+"Broker":["Broker","Corretora","Courtier"],
+"Guardar mi cuenta":["Save my account","Salvar minha conta","Enregistrer mon compte"],
+"El EA solo copiará señales en la cuenta que registres aquí.":["The EA will only copy signals on the account you register here.","O EA só copiará sinais na conta que você cadastrar aqui.","L'EA ne copiera les signaux que sur le compte enregistré ici."],
+"Sin cuenta MT5 registrada":["No MT5 account registered","Sem conta MT5 cadastrada","Aucun compte MT5 enregistré"],
+"⚠ Se conectó con otra cuenta:":["⚠ Connected with another account:","⚠ Conectou com outra conta:","⚠ Connecté avec un autre compte :"],
+"Limpiar aviso":["Clear warning","Limpar aviso","Effacer l'alerte"],
+"Actualizar lista":["Refresh list","Atualizar lista","Actualiser la liste"],
+"Estado":["Status","Status","Statut"],
+"Cuenta bloqueada":["Account blocked","Conta bloqueada","Compte bloqué"],
+"Puntos = diferencia de precio. R = puntos ÷ distancia al stop loss (1 R es lo que arriesgabas). El dinero usa el lote del profesor (1 lote de oro = 100 onzas, $100 por punto).":["Points = price difference. R = points ÷ distance to stop loss (1 R is what you risked). Money uses the teacher's lot (1 gold lot = 100 ounces, $100 per point).","Pontos = diferença de preço. R = pontos ÷ distância até o stop loss (1 R é o que você arriscava). O dinheiro usa o lote do professor (1 lote de ouro = 100 onças, $100 por ponto).","Points = différence de prix. R = points ÷ distance au stop loss (1 R correspond à ce que vous risquiez). L'argent utilise le lot du professeur (1 lot d'or = 100 onces, 100 $ par point)."],
+"__x":["Points = price difference. R = points ÷ distance to stop loss (1 R is what you risked).","Pontos = diferença de preço. R = pontos ÷ distância até o stop loss (1 R é o que você arriscava).","Points = différence de prix. R = points ÷ distance au stop loss (1 R correspond à ce que vous risquiez)."]
+};
+window.GTA_REGEX=[
+[/^· actualizado (.+)$/,["· updated $1","· atualizado $1","· mis à jour $1"]],
+[/^hace (\d+) min$/,["$1 min ago","há $1 min","il y a $1 min"]],
+[/^hace (\d+) h$/,["$1 h ago","há $1 h","il y a $1 h"]],
+[/^hace (\d+) d$/,["$1 d ago","há $1 d","il y a $1 j"]],
+[/^PARTE (\d+)$/,["PART $1","PARTE $1","PARTIE $1"]],
+[/^Código de conexión, PARTE (\d+)$/,["Connection code, PART $1","Código de conexão, PARTE $1","Code de connexion, PARTIE $1"]],
+[/^Copiar parte (\d+)$/,["Copy part $1","Copiar parte $1","Copier la partie $1"]],
+[/^Hola (.+), ya casi$/,["Hi $1, almost there","Olá $1, quase lá","Bonjour $1, presque terminé"]],
+[/^Tu código viene en (\d+) partes? \(MT5 acepta textos cortos\)\. Copia cada una en su casilla\.$/,["Your code comes in $1 part(s) (MT5 only accepts short texts). Copy each one into its box.","Seu código vem em $1 parte(s) (o MT5 aceita textos curtos). Copie cada uma na sua caixa.","Votre code est en $1 partie(s) (MT5 accepte les textes courts). Copiez chacune dans sa case."]],
+[/^R:R 1:([\d.]+)$/,["R:R 1:$1","R:R 1:$1","R:R 1:$1"]],
+[/^Alumnos \((\d+) por aprobar\)$/,["Students ($1 pending approval)","Alunos ($1 para aprovar)","Élèves ($1 à approuver)"]],
+[/^· (\d+) BE\/manual$/,["· $1 BE/manual","· $1 BE/manual","· $1 BE/manuel"]],
+[/^· EA (.+)$/,["· EA $1","· EA $1","· EA $1"]],
+[/^El EA solo copia en esta cuenta\. Última conexión del EA: cuenta (.+), (.+)\. Para cambiarla, pídeselo al profesor\.$/,["The EA only copies on this account. Last EA connection: account $1, $2. To change it, ask your teacher.","O EA só copia nesta conta. Última conexão do EA: conta $1, $2. Para alterá-la, peça ao professor.","L'EA ne copie que sur ce compte. Dernière connexion de l'EA : compte $1, $2. Pour le changer, demandez au professeur."]],
+[/^El EA solo copia en esta cuenta\. Aún no se ha conectado el EA\. Para cambiarla, pídeselo al profesor\.$/,["The EA only copies on this account. The EA hasn't connected yet. To change it, ask your teacher.","O EA só copia nesta conta. O EA ainda não se conectou. Para alterá-la, peça ao professor.","L'EA ne copie que sur ce compte. L'EA ne s'est pas encore connecté. Pour le changer, demandez au professeur."]],
+[/^No pude cargar (?:las señales|los alumnos|tu cuenta) \((.*)\)\. Revisa tu conexión y recarga\.$/,["Couldn't load the data ($1). Check your connection and reload.","Não foi possível carregar os dados ($1). Verifique sua conexão e recarregue.","Impossible de charger les données ($1). Vérifiez votre connexion et rechargez."]],
+[/^No pude cargar (?:las señales|los alumnos|tu cuenta) \((.*)\)\.$/,["Couldn't load the data ($1).","Não foi possível carregar os dados ($1).","Impossible de charger les données ($1)."]],
+[/^No se pudo (completar|guardar|cambiar|publicar|cerrar) \((.*)\)$/,["Couldn't complete the action ($2)","Não foi possível concluir a ação ($2)","Impossible de terminer l'action ($2)"]]
+];
+
+/* Motor de idiomas GTA · traduce el texto visible (ES→EN/PT/FR) y recuerda la elección */
+(function(){
+var IDS=['es','en','pt','fr'],NOM={es:'Español',en:'English',pt:'Português',fr:'Français'},CLAVE='gta_lang';
+var D=window.GTA_DICT||{},R=window.GTA_REGEX||[];
+var lang='es';try{var g=localStorage.getItem(CLAVE);if(IDS.indexOf(g)>=0)lang=g}catch(e){}
+var IDX={en:0,pt:1,fr:2};
+var tr=function(s){
+  if(lang==='es'||!s)return s;
+  var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/),k=m[2].replace(/\s+/g,' ');if(!k)return s;
+  var v=D[k];if(v&&v[IDX[lang]])return m[1]+v[IDX[lang]]+m[3];
+  for(var i=0;i<R.length;i++){var r=R[i],x=k.match(r[0]);if(x){var t=r[1][IDX[lang]];if(t)return m[1]+t.replace(/\$(\d)/g,function(_,n){return x[+n]!==undefined?x[+n]:''})+m[3]}}
+  return s};
+var REL={en:['moments ago','$1 min ago','$1 h ago','$1 d ago'],pt:['há instantes','há $1 min','há $1 h','há $1 d'],fr:["à l'instant",'il y a $1 min','il y a $1 h','il y a $1 j']};
+function rel(s){var r=REL[lang];if(!r||s.indexOf('hace')<0)return s;return s.replace(/hace instantes/g,r[0]).replace(/hace (\d+) min/g,r[1]).replace(/hace (\d+) h\b/g,r[2]).replace(/hace (\d+) d\b/g,r[3])}
+var tr0=tr;tr=function(s){return rel(tr0(s))};
+window.GTA_tr=function(s){return tr(s)};window.GTA_loc=function(){return {es:'es-CO',en:'en-US',pt:'pt-BR',fr:'fr-FR'}[lang]};
+var ATTR=['placeholder','title','aria-label'];
+function nodo(n){
+  if(n.__o===undefined){n.__o=n.nodeValue}
+  else if(n.__t!==n.nodeValue){n.__o=n.nodeValue}   // el programa escribió texto nuevo
+  var t=lang==='es'?n.__o:tr(n.__o);n.__t=t;if(n.nodeValue!==t)n.nodeValue=t}
+function attrs(e){ATTR.forEach(function(a){if(!e.hasAttribute||!e.hasAttribute(a))return;var k='data-o-'+a,v=e.getAttribute(a),o=e.getAttribute(k);
+  if(o===null||e['__t'+a]!==v){o=v;e.setAttribute(k,o)}var t=lang==='es'?o:tr(o);e['__t'+a]=t;if(v!==t)e.setAttribute(a,t)})}
+function recorre(raiz){
+  if(raiz.nodeType===3){if(!raiz.parentNode||!/^(SCRIPT|STYLE)$/.test(raiz.parentNode.nodeName))nodo(raiz);return}
+  if(raiz.nodeType!==1||/^(SCRIPT|STYLE)$/.test(raiz.nodeName))return;
+  attrs(raiz);for(var c=raiz.firstChild;c;c=c.nextSibling)recorre(c)}
+var obs=new MutationObserver(function(ms){obs.disconnect();try{ms.forEach(function(m){
+  if(m.type==='characterData')nodo(m.target);
+  else if(m.type==='attributes')attrs(m.target);
+  else m.addedNodes.forEach(recorre)})}finally{engancha()}});
+function engancha(){obs.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:ATTR})}
+// confirm()/alert() también en el idioma elegido
+var oc=window.confirm,oa=window.alert;window.confirm=function(m){return oc.call(window,tr(String(m)))};window.alert=function(m){return oa.call(window,tr(String(m)))};
+function aplica(){obs.disconnect();recorre(document.body);var T=document.querySelector('title');if(T)recorre(T);document.documentElement.lang=lang;engancha();pinta()}
+function pon(l){lang=l;try{localStorage.setItem(CLAVE,l)}catch(e){}aplica()}
+window.GTA_setLang=pon;
+// selector flotante
+var css=document.createElement('style');css.textContent='.gl{position:fixed;right:14px;bottom:14px;z-index:80;font:600 13px/1 system-ui,sans-serif}.gl button{cursor:pointer;color:#eef2f8;background:rgba(10,16,32,.72);-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:9px 13px;display:flex;align-items:center;gap:7px;box-shadow:0 10px 30px -10px rgba(0,0,0,.8)}.gl button:hover{border-color:rgba(240,193,90,.6)}.gl svg{width:16px;height:16px}.gl ul{position:absolute;right:0;bottom:46px;margin:0;padding:6px;list-style:none;min-width:150px;background:rgba(10,16,32,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.18);border-radius:16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.85)}.gl li{padding:10px 12px;border-radius:11px;cursor:pointer;color:#c9d4e6;display:flex;justify-content:space-between;gap:10px}.gl li:hover{background:rgba(255,255,255,.08);color:#fff}.gl li.on{background:linear-gradient(180deg,#ffd978,#d9a233);color:#1c1204}.gl[data-abierto=n] ul{display:none}';
+var caja=document.createElement('div'),lista,btn;
+function pinta(){if(!caja.firstChild)return;btn.querySelector('b').textContent=lang.toUpperCase();[].forEach.call(lista.children,function(li){li.className=li.getAttribute('data-l')===lang?'on':''});btn.setAttribute('aria-label',NOM[lang])}
+function ui(){document.head.appendChild(css);caja.className='gl';caja.setAttribute('data-abierto','n');
+  caja.innerHTML='<button type="button" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z"/></svg><b>ES</b></button><ul>'+IDS.map(function(i){return '<li data-l="'+i+'" translate="no"><span>'+NOM[i]+'</span><span>'+i.toUpperCase()+'</span></li>'}).join('')+'</ul>';
+  document.body.appendChild(caja);btn=caja.querySelector('button');lista=caja.querySelector('ul');
+  btn.onclick=function(e){e.stopPropagation();caja.setAttribute('data-abierto',caja.getAttribute('data-abierto')==='s'?'n':'s')};
+  lista.onclick=function(e){var li=e.target.closest('li');if(li){pon(li.getAttribute('data-l'));caja.setAttribute('data-abierto','n')}};
+  document.addEventListener('click',function(){caja.setAttribute('data-abierto','n')});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')caja.setAttribute('data-abierto','n')});
+  aplica()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui);else ui();
+})();
+
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -235,7 +438,7 @@ function partes(tk){var b=$('partes');if(!tk){b.innerHTML='<div class="mut">Vuel
   var n=Math.ceil(tk.length/120),h='<div class="mut" style="font-size:13px;margin-bottom:6px">Tu código viene en '+n+' parte'+(n>1?'s':'')+' (MT5 acepta textos cortos). Copia cada una en su casilla.</div>';
   for(var k=0;k<n;k++)h+='<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><label style="margin:0">PARTE '+(k+1)+'</label><button class="btn sm" data-p="'+k+'">Copiar parte '+(k+1)+'</button></div><div class="code" id="pt'+k+'">'+esc(tk.substr(k*120,120))+'</div></div>';
   b.innerHTML=h;Array.prototype.forEach.call(b.querySelectorAll('button[data-p]'),function(x){x.onclick=function(){var t=$('pt'+x.getAttribute('data-p')).textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Parte '+(+x.getAttribute('data-p')+1)+' copiada')}).catch(function(){toast('Selecciónalo y copia con Ctrl+C')})}})}
-function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return 'ahora mismo';if(m<60)return 'hace '+m+' min';if(m<1440)return 'hace '+Math.round(m/60)+' h';return new Date(t).toLocaleDateString('es-CO')}
+function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return 'ahora mismo';if(m<60)return 'hace '+m+' min';if(m<1440)return 'hace '+Math.round(m/60)+' h';return new Date(t).toLocaleDateString(window.GTA_loc?GTA_loc():'es-CO')}
 function pts(s){if(s.cierre==null)return null;return s.lado==='buy'?s.cierre-s.entrada:s.entrada-s.cierre}
 function tarj(s,cerr){var rk=Math.abs(s.entrada-s.sl),rr=rk?Math.abs(s.tp-s.entrada)/rk:null,p=pts(s),b=s.lado==='buy',
   ic=b?'<svg viewBox="0 0 16 16"><path d="M3 11l5-6 5 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>':'<svg viewBox="0 0 16 16"><path d="M3 5l5 6 5-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -252,7 +455,7 @@ function cargar(){getDocs(collection(db,'senales')).then(function(q){var a=[];q.
   $('his').innerHTML=ce.slice(0,30).map(function(s){return tarj(s,true)}).join('')||'<div class="mut">Aún no hay señales cerradas.</div>';
   if(ES_ADMIN)Array.prototype.forEach.call(document.querySelectorAll('button[data-c]'),function(b){b.onclick=function(){cierra(b.getAttribute('data-s'),b.getAttribute('data-c'))}});
   pintaRes();
-  $('ult').textContent='· actualizado '+new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}).catch(function(e){$('abi').innerHTML='<div class="dn">No pude cargar las señales ('+esc(e&&e.code||'error')+').</div>'})}
+  $('ult').textContent='· actualizado '+new Date().toLocaleTimeString(window.GTA_loc?GTA_loc():'es-CO',{hour:'2-digit',minute:'2-digit'})}).catch(function(e){$('abi').innerHTML='<div class="dn">No pude cargar las señales ('+esc(e&&e.code||'error')+').</div>'})}
 function ago2(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return 'hace instantes';if(m<60)return 'hace '+m+' min';if(m<1440)return 'hace '+Math.round(m/60)+' h';return 'hace '+Math.round(m/1440)+' d'}
 function cuentaCard(u){var c=$('cta');getDoc(doc(db,'conexiones',u.uid)).then(function(d){
   if(d.exists()){var x=d.data();c.innerHTML='<h3>Tu cuenta MT5</h3><p style="margin:8px 0"><b>'+esc(x.cuenta)+'</b> · '+esc(x.broker||'')+'</p><div class="mut" style="font-size:13px">El EA solo copia en esta cuenta.'+(x.ultimaVez?' Última conexión del EA: cuenta '+esc(x.ultimaCuenta||'?')+', '+ago2(+x.ultimaVez)+'.':' Aún no se ha conectado el EA.')+' Para cambiarla, pídeselo al profesor.</div>'}
@@ -289,7 +492,7 @@ function alumnos(){Promise.all([getDocs(collection(db,'usuarios')),getDocs(colle
   if(!a.length){$('uL').textContent='Todavía no se ha registrado nadie.';return}
   var h='<table><thead><tr><th>Alumno</th><th>Estado</th><th></th></tr></thead><tbody>';
   a.forEach(function(x){var col=x.estado==='activo'?'up':x.estado==='bloqueado'?'dn':'',c=x.c,vistas=(c&&c.cuentasVistas)||[],alerta=c&&(vistas.length>1||(c.ultimaCuenta&&c.ultimaCuenta!==c.cuenta));
-    h+='<tr><td>'+esc(x.nombre)+'<div class="mut" style="font-size:12px">'+(x.t?new Date(x.t).toLocaleDateString('es-CO'):'')+'</div>'+
+    h+='<tr><td>'+esc(x.nombre)+'<div class="mut" style="font-size:12px">'+(x.t?new Date(x.t).toLocaleDateString(window.GTA_loc?GTA_loc():'es-CO'):'')+'</div>'+
       (c?'<div style="font-size:12px;margin-top:2px">MT5 <b>'+esc(c.cuenta)+'</b> · '+esc(c.broker||'')+(c.ultimaVez?' · EA '+ago2(+c.ultimaVez):'')+'</div>':'<div class="mut" style="font-size:12px;margin-top:2px">Sin cuenta MT5 registrada</div>')+
       (alerta?'<div class="dn" style="font-size:12px;margin-top:2px"><b>⚠ Se conectó con otra cuenta:</b> '+esc(vistas.join(', ')||c.ultimaCuenta)+'</div>':'')+
       '</td><td class="'+col+'"><b>'+esc(x.estado)+'</b></td><td style="text-align:right">'+
