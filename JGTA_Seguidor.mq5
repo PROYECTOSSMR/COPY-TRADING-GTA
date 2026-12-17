@@ -8,7 +8,7 @@
 //|  tu copia. Solo funciona si tu usuario está ACTIVO en el Journal.|
 //+------------------------------------------------------------------+
 #property copyright "Gold Trading Academy"
-#property version   "1.10"
+#property version   "2.00"
 #property description "Copia automáticamente las señales del Journal a esta cuenta"
 
 #include <Trade/Trade.mqh>
@@ -68,6 +68,10 @@ string   g_uid = "";
 bool     g_cuentaOk = false;
 string   g_cuentaMsg = "verificando tu cuenta…";
 ulong    g_verifMs = 0;
+bool     g_copyOk = false;                         // suscripción al Copy al día (mensualidad y 40 % semanal)
+string   g_copyMsg = "verificando tu suscripción…";
+ulong    g_reporteMs = 0;                          // último reporte semanal enviado
+string   g_semanaTxt = "";
 
 const string PFX = "JGTA:";          // comentario de las copias (JGTA_Senales las ignora)
 const string GV  = "JGTA_SEGUIDOR_"; // variables globales: señales ya procesadas
@@ -103,6 +107,7 @@ void Panel()
    Comment("JGTA Seguidor  |  copiando señales del Journal",
            "\nCuenta: ", AccountInfoInteger(ACCOUNT_LOGIN), "   Balance: ", DoubleToString(AccountInfoDouble(ACCOUNT_BALANCE), 2),
            "\nCopiadas: ", g_copiadas, "   Cerradas: ", g_cerradas, "   Omitidas: ", g_omitidas,
+           "\nSemana: ", g_semanaTxt,
            "\nEstado: ", g_estado);
   }
 //+------------------------------------------------------------------+
@@ -436,6 +441,169 @@ void VerificaCuenta()
    string r2;
    Http("POST", base + ":commit", body, r2, g_token);
   }
+
+//+------------------------------------------------------------------+
+//| Suscripción al Copy: mensualidad vigente y sin cobros vencidos   |
+//+------------------------------------------------------------------+
+// "2027-01-17T05:00:00.123Z" -> datetime (GMT)
+datetime FechaFs(string s)
+  {
+   if(StringLen(s) < 19)
+      return 0;
+   s = StringSubstr(s, 0, 19);
+   StringReplace(s, "T", " ");
+   StringReplace(s, "-", ".");
+   return StringToTime(s);
+  }
+//+------------------------------------------------------------------+
+void VerificaCopy()
+  {
+   if(StringLen(g_uid) == 0)
+      return;
+   string base = "https://firestore.googleapis.com/v1/projects/" + InpProyecto + "/databases/(default)/documents";
+   string r;
+   int c = Http("GET", base + "/copy_cuentas/" + g_uid, "", r, g_token);
+   if(c == 404)
+     {
+      g_copyOk = false;
+      g_copyMsg = "NO COPIO: activa tu suscripción al Copy (20 USD/mes) en la app Copy Trading";
+      return;
+     }
+   if(c != 200)
+     {
+      // sin conexión: se mantiene el último estado conocido
+      if(g_copyMsg == "verificando tu suscripción…")
+         g_copyMsg = "no pude verificar tu suscripción (HTTP " + (string)c + ")";
+      return;
+     }
+   datetime vence = FechaFs(Campo(r, "vence"));
+   bool pausado = (Campo(r, "pausado") == "true");
+   if(pausado)
+     {
+      g_copyOk = false;
+      g_copyMsg = "COPIA PAUSADA: tienes un cobro semanal pendiente. Págalo en la app Copy Trading.";
+     }
+   else if(vence == 0 || vence < TimeGMT())
+     {
+      g_copyOk = false;
+      g_copyMsg = "NO COPIO: tu suscripción al Copy venció. Renuévala en la app Copy Trading.";
+     }
+   else
+     {
+      g_copyOk = true;
+      g_copyMsg = "suscripción al día hasta " + TimeToString(vence - 5 * 3600, TIME_DATE);
+     }
+  }
+//+------------------------------------------------------------------+
+//| Reporte semanal: ganancia de la cuenta desde el lunes (hora Col.)|
+//| Los depósitos y retiros NO cuentan como ganancia.                |
+//+------------------------------------------------------------------+
+string Num(const double v)
+  {
+   return DoubleToString(v, 2);
+  }
+string IsoGMT(const datetime t)
+  {
+   MqlDateTime d;
+   TimeToStruct(t, d);
+   return StringFormat("%04d-%02d-%02dT%02d:%02d:%02dZ", d.year, d.mon, d.day, d.hour, d.min, d.sec);
+  }
+// resultado de la cuenta entre dos fechas (GMT): trading, depósitos/retiros y otros
+void Periodo(const datetime desdeGmt, const datetime hastaGmt, const long off,
+             double &trading, double &mov, double &otros, int &ops)
+  {
+   trading = 0; mov = 0; otros = 0; ops = 0;
+   if(!HistorySelect((datetime)((long)desdeGmt + off), (datetime)((long)hastaGmt + off)))
+      return;
+   int n = HistoryDealsTotal();
+   for(int i = 0; i < n; i++)
+     {
+      ulong tk = HistoryDealGetTicket(i);
+      if(tk == 0)
+         continue;
+      long t = (long)HistoryDealGetInteger(tk, DEAL_TIME) - off;   // a GMT
+      if(t < (long)desdeGmt || t >= (long)hastaGmt)
+         continue;
+      long tipo = HistoryDealGetInteger(tk, DEAL_TYPE);
+      double v = HistoryDealGetDouble(tk, DEAL_PROFIT) + HistoryDealGetDouble(tk, DEAL_SWAP) +
+                 HistoryDealGetDouble(tk, DEAL_COMMISSION) + HistoryDealGetDouble(tk, DEAL_FEE);
+      if(tipo == DEAL_TYPE_BUY || tipo == DEAL_TYPE_SELL)
+        {
+         trading += v;
+         if(HistoryDealGetInteger(tk, DEAL_ENTRY) != DEAL_ENTRY_IN)
+            ops++;
+        }
+      else if(tipo == DEAL_TYPE_BALANCE)
+         mov += v;                                            // depósitos (+) y retiros (-)
+      else if(tipo == DEAL_TYPE_COMMISSION || tipo == DEAL_TYPE_COMMISSION_DAILY || tipo == DEAL_TYPE_COMMISSION_MONTHLY ||
+              tipo == DEAL_TYPE_CHARGE || tipo == DEAL_TYPE_INTEREST)
+         trading += v;                                        // costos del trading
+      else
+         otros += v;                                          // créditos, bonos, correcciones
+     }
+  }
+string FechaTxt(const datetime t)
+  {
+   string s = TimeToString(t, TIME_DATE);                    // "2026.12.11"
+   StringReplace(s, ".", "-");
+   return s;
+  }
+//+------------------------------------------------------------------+
+//| Reporte semanal. La semana de cobro va de viernes 2:00 p.m. a    |
+//| viernes 2:00 p.m. (hora Colombia). Envía la semana en curso y la |
+//| anterior completa (por si el último reporte llegó tarde).        |
+//+------------------------------------------------------------------+
+void ReporteSemana()
+  {
+   g_reporteMs = GetTickCount64();
+   if(StringLen(g_uid) == 0)
+      return;
+   datetime gmt = TimeGMT();
+   datetime col = gmt - 5 * 3600;
+   MqlDateTime d;
+   TimeToStruct(col, d);
+   int atras = (d.day_of_week + 2) % 7;                      // días desde el viernes
+   datetime iniCol = col - (d.hour * 3600 + d.min * 60 + d.sec) - atras * 86400 + 14 * 3600;
+   if(iniCol > col)
+      iniCol -= 7 * 86400;
+   datetime iniGmt = iniCol + 5 * 3600, prevGmt = iniGmt - 7 * 86400;
+   long off = (long)TimeTradeServer() - (long)gmt;
+   double tr, mv, ot, trP, mvP, otP;
+   int ops, opsP;
+   Periodo(iniGmt, gmt + 3600, off, tr, mv, ot, ops);
+   Periodo(prevGmt, iniGmt, off, trP, mvP, otP, opsP);
+   double bal = AccountInfoDouble(ACCOUNT_BALANCE);
+   double eq  = AccountInfoDouble(ACCOUNT_EQUITY);
+   double balIni = bal - tr - mv - ot;                        // capital al empezar la semana
+   double balIniP = balIni - trP - mvP - otP;
+   string semana = FechaTxt(iniCol), semanaP = FechaTxt(iniCol - 7 * 86400);
+   g_semanaTxt = "desde el viernes " + semana + " 2pm: " + (tr >= 0 ? "+" : "") + Num(tr) + " " + AccountInfoString(ACCOUNT_CURRENCY);
+   string name = "projects/" + InpProyecto + "/databases/(default)/documents/copy_reportes/" + g_uid;
+   string body = "{\"writes\":[{\"update\":{\"name\":\"" + name + "\",\"fields\":{" +
+                 "\"semana\":{\"stringValue\":\"" + semana + "\"}," +
+                 "\"cuenta\":{\"stringValue\":\"" + (string)AccountInfoInteger(ACCOUNT_LOGIN) + "\"}," +
+                 "\"moneda\":{\"stringValue\":\"" + Esc(AccountInfoString(ACCOUNT_CURRENCY)) + "\"}," +
+                 "\"bal_inicio\":{\"doubleValue\":" + Num(balIni) + "}," +
+                 "\"balance\":{\"doubleValue\":" + Num(bal) + "}," +
+                 "\"equity\":{\"doubleValue\":" + Num(eq) + "}," +
+                 "\"pnl\":{\"doubleValue\":" + Num(tr) + "}," +
+                 "\"movimientos\":{\"doubleValue\":" + Num(mv) + "}," +
+                 "\"otros\":{\"doubleValue\":" + Num(ot) + "}," +
+                 "\"ops\":{\"integerValue\":\"" + (string)ops + "\"}," +
+                 "\"semana_prev\":{\"stringValue\":\"" + semanaP + "\"}," +
+                 "\"bal_inicio_prev\":{\"doubleValue\":" + Num(balIniP) + "}," +
+                 "\"balance_prev\":{\"doubleValue\":" + Num(balIni) + "}," +
+                 "\"pnl_prev\":{\"doubleValue\":" + Num(trP) + "}," +
+                 "\"movimientos_prev\":{\"doubleValue\":" + Num(mvP) + "}," +
+                 "\"t\":{\"timestampValue\":\"" + IsoGMT(gmt) + "\"}}}," +
+                 "\"updateMask\":{\"fieldPaths\":[\"semana\",\"cuenta\",\"moneda\",\"bal_inicio\",\"balance\",\"equity\",\"pnl\",\"movimientos\",\"otros\",\"ops\"," +
+                 "\"semana_prev\",\"bal_inicio_prev\",\"balance_prev\",\"pnl_prev\",\"movimientos_prev\",\"t\"]}}]}";
+   string r;
+   string base = "https://firestore.googleapis.com/v1/projects/" + InpProyecto + "/databases/(default)/documents";
+   int c = Http("POST", base + ":commit", body, r, g_token);
+   if(c != 200)
+      Print("JGTA_Seguidor: no pude enviar el reporte semanal (HTTP ", c, ") ", StringSubstr(r, 0, 200));
+  }
 //+------------------------------------------------------------------+
 //| Procesar una señal                                               |
 //+------------------------------------------------------------------+
@@ -473,6 +641,11 @@ void ProcesaSenal(const string id, const string doc)
    if(!g_cuentaOk)
      {
       g_estado = g_cuentaMsg;
+      return;
+     }
+   if(!g_copyOk)
+     {
+      g_estado = g_copyMsg;
       return;
      }
 
@@ -577,8 +750,13 @@ void OnTimer()
       return;
      }
    ulong ahoraV = GetTickCount64();
-   if(g_verifMs == 0 || ahoraV - g_verifMs > (g_cuentaOk ? 300000 : 30000))
+   if(g_verifMs == 0 || ahoraV - g_verifMs > (g_cuentaOk && g_copyOk ? 300000 : 30000))
+     {
       VerificaCuenta();
+      VerificaCopy();
+     }
+   if(g_reporteMs == 0 || ahoraV - g_reporteMs > 300000)
+      ReporteSemana();
    string url = "https://firestore.googleapis.com/v1/projects/" + InpProyecto +
                 "/databases/(default)/documents/senales?pageSize=30&orderBy=t%20desc";
    string r;
@@ -617,6 +795,8 @@ void OnTimer()
      }
    if(!g_cuentaOk)
       g_estado = g_cuentaMsg;
+   else if(!g_copyOk)
+      g_estado = g_copyMsg;
    else if(g_estado == "iniciando…" || StringFind(g_estado, "No pude iniciar") == 0 || StringFind(g_estado, "NO COPIO") == 0)
       g_estado = "conectado · esperando señales";
    Panel();

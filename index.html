@@ -100,6 +100,14 @@ svg.chart{width:100%;height:auto;border-radius:16px;background:rgba(3,5,10,.5);b
 @media(max-width:420px){header .logo{font-size:18px;gap:8px}header .gem{width:28px;height:28px}.lv b{font-size:16px}.stat b{font-size:20px}.card{padding:16px}}
 @media(prefers-reduced-motion:no-preference){.gem{animation:brilla 1.6s .3s ease-out 1}@keyframes brilla{0%{filter:drop-shadow(0 4px 14px rgba(240,193,90,.2)) brightness(.8)}50%{filter:drop-shadow(0 0 26px rgba(255,220,130,.95)) brightness(1.35)}100%{filter:drop-shadow(0 4px 14px rgba(240,193,90,.45)) brightness(1)}}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.susH{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.cob{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.01))}
+.cob.pen{border-color:rgba(255,107,122,.45);background:linear-gradient(160deg,rgba(255,107,122,.1),rgba(255,255,255,.01))}
+.cobH{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:3px 0;border-bottom:1px dashed var(--line)}.kv:last-of-type{border-bottom:0}
+.pagos{display:grid;gap:8px;margin-top:10px}.pagos .btn{width:100%}
+.tw{overflow-x:auto}
+.ppc{background:#f3f4f6;border-radius:12px;padding:8px 8px 2px;min-height:40px}
 </style>
 </head>
 <body>
@@ -124,8 +132,9 @@ svg.chart{width:100%;height:auto;border-radius:16px;background:rgba(3,5,10,.5);b
     <div id="vSen">
     <div class="card hide" id="adm">
       <h3>Panel del profesor</h3>
-      <div class="tabs"><button class="btn sec sm on" id="tA">Alumnos</button><button class="btn sec sm" id="tP">Publicar señal</button></div>
+      <div class="tabs"><button class="btn sec sm on" id="tA">Alumnos</button><button class="btn sec sm" id="tP">Publicar señal</button><button class="btn sec sm" id="tC">Cobros</button></div>
       <div id="pA"><div id="uL" class="mut">Cargando…</div></div>
+      <div id="pC" class="hide"><div id="cL" class="mut">Cargando…</div></div>
       <div id="pP" class="hide">
         <div class="g2">
           <div><label>Símbolo</label><input id="spSim" value="XAUUSD"></div>
@@ -141,6 +150,7 @@ svg.chart{width:100%;height:auto;border-radius:16px;background:rgba(3,5,10,.5);b
         <div class="mut" style="font-size:12px;margin-top:6px">Los alumnos con el EA copian la señal solo si el precio sigue cerca y tiene menos de 3 minutos.</div>
       </div>
     </div>
+    <div class="card hide" id="sus"></div>
     <div class="card" id="cta"></div>
     <div class="card">
       <h3>1 · Conecta tu MT5 (una sola vez)</h3>
@@ -389,7 +399,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, query, where, Timestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 var FB={apiKey:"AIzaSyCXmGNXBVFolxqdeRvTVFg-_6iw-NnDCHc",authDomain:"journal-trading-61c9d.firebaseapp.com",projectId:"journal-trading-61c9d",storageBucket:"journal-trading-61c9d.firebasestorage.app",messagingSenderId:"106942864827",appId:"1:106942864827:web:abdd6d2ff5193b1a9af89e"};
 var app=initializeApp(FB),auth=getAuth(app),db=getFirestore(app),ADMIN='RzmhYB8ndpbslZ982ufSluTlxNG3';
 var $=function(i){return document.getElementById(i)};
@@ -421,7 +431,7 @@ $('lgo').onclick=function(){var em=emailDe($('em').value),pw=$('pw').value,er=$(
 $('lreset').onclick=function(){var em=emailDe($('em').value),er=$('lerr');if(em&&/@journal\.app$/.test(em)){er.style.color='';er.textContent='Las cuentas con usuario no tienen correo real: pídele al profesor que te cambie la contraseña.';return}if(!em){er.textContent='Escribe tu correo arriba y vuelve a pulsar.';return}
   sendPasswordResetEmail(auth,em).then(function(){er.style.color='var(--up)';er.textContent='Listo: te enviamos un correo para crear una contraseña nueva (revisa también spam).'}).catch(function(e){er.style.color='';er.textContent=msgErr(e)})};
 $('out').onclick=function(){signOut(auth)};
-onAuthStateChanged(auth,function(u){if(registrando)return;usr=u;if(!u)return vistaLogin();entrar(u)});
+onAuthStateChanged(auth,function(u){if(registrando)return;usr=u;if(!u)return vistaLogin();entrar(u);if(PAGO_WOMPI&&u.uid!==ADMIN)esperarPago(u)});
 function entrar(u){
   $('login').classList.add('hide');$('app').classList.remove('hide');$('pend').classList.add('hide');$('ok').classList.add('hide');
   getDoc(doc(db,'usuarios',u.uid)).then(function(d){
@@ -429,7 +439,7 @@ function entrar(u){
     return d.data()}).then(function(x){
     var est=u.uid===ADMIN?'activo':x.estado,p=$('est');
     p.className='pill '+(est==='activo'?'ok':est==='bloqueado'?'no':'pe');p.textContent=est==='activo'?'Cuenta activa':est==='bloqueado'?'Bloqueada':'Pendiente';
-    if(est==='activo'){ES_ADMIN=(u.uid===ADMIN);cuentaCard(u);$('adm').classList.toggle('hide',!ES_ADMIN);if(ES_ADMIN)panelAdmin();$('ok').classList.remove('hide');partes(u.refreshToken);cargar();clearInterval(timer);timer=setInterval(cargar,15000)}
+    if(est==='activo'){ES_ADMIN=(u.uid===ADMIN);cuentaCard(u);if(!ES_ADMIN)copySus(u);$('adm').classList.toggle('hide',!ES_ADMIN);if(ES_ADMIN)panelAdmin();$('ok').classList.remove('hide');partes(u.refreshToken);cargar();clearInterval(timer);timer=setInterval(cargar,15000)}
     else{var b=$('pend');b.classList.remove('hide');clearInterval(timer);
       b.innerHTML=est==='bloqueado'?'<h3>Cuenta bloqueada</h3><p class="mut">Habla con tu profesor para reactivarla.</p>':'<h3>Hola '+esc(x.nombre||'')+', ya casi</h3><p class="mut">Tu registro quedó enviado. Cuando el profesor lo apruebe, aquí aparecerá tu código para conectar MT5 y las señales. Vuelve a entrar en un rato.</p><button class="btn sec sm" id="rec">Revisar de nuevo</button>';
       var r=$('rec');if(r)r.onclick=function(){entrar(u)}}
@@ -482,9 +492,121 @@ function pintaRes(){if(!$('rS'))return;var lim=PER?Date.now()-PER*86400000:0;if(
     return '<div class="sig"><div class="r1"><b class="'+(s.lado==='buy'?'up':'dn')+'">'+(s.lado==='buy'?'COMPRA':'VENTA')+'</b><span>'+esc(s.simbolo)+'</span><span class="pill '+(col==='up'?'ok':col==='dn'?'no':'')+'">'+et+'</span><span class="mut ago">'+new Date(r.t).toLocaleString('es-CO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></div><div style="margin-top:6px">Entrada <b>'+s.entrada+'</b> → Cierre <b>'+s.cierre+'</b> · <b class="'+col+'">'+fm(r.pts)+' pts</b> · <b class="'+col+'">'+fm(r.r)+' R</b>'+(r.usd!=null?' · <b class="'+col+'">'+(r.usd>=0?'+$':'-$')+Math.abs(r.usd).toFixed(0)+'</b>':'')+'</div></div>'}).join(''):'<div class="mut">No hay señales cerradas en este período.</div>'}
 Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){b.onclick=function(){var v=b.getAttribute('data-v');Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(x){x.classList.toggle('on',x===b)});$('vSen').classList.toggle('hide',v!=='sen');$('vRes').classList.toggle('hide',v!=='res');if(v==='res')pintaRes()}});
 Array.prototype.forEach.call(document.querySelectorAll('#per button'),function(b){b.onclick=function(){PER=+b.getAttribute('data-d');Array.prototype.forEach.call(document.querySelectorAll('#per button'),function(x){x.classList.toggle('on',x===b)});pintaRes()}});
+
+// ======================= SUSCRIPCIÓN Y COBROS DEL COPY =======================
+// 20 USD/mes por estar en el Copy + 40 % de la ganancia semanal de la cuenta (las pérdidas se recuperan antes de volver a cobrar)
+var SERVIDOR='https://iags-pagos.sanfel0586.workers.dev',PCT=40,MES_USD=20,PRECIOS=null,ppCarga=null,
+    PAYPAL_CLIENT='BAAmk6dSuJboyaeUmhSWrmyzdcIc8stgWh0SPDtMy4e62XypHPkdMhHQ0RycxNYbtCRJjgtY6LJ4gaWuVM',
+    PAGO_WOMPI=new URLSearchParams(location.search).get('pago')==='wompi';
+function fDia(d){return d?d.toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'}):'-'}
+function usd(n){n=+n||0;return (n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function cop(n){return Math.round(n).toLocaleString('es-CO')+' COP'}
+function tsD(x){return x&&x.toDate?x.toDate():null}
+// la semana de cobro va de viernes 2:00 p.m. a viernes 2:00 p.m. (hora Colombia)
+function semTxt(s){var p=String(s||'').split('-');if(p.length<3)return s;var a=new Date(Date.UTC(+p[0],p[1]-1,+p[2],12)),b=new Date(a.getTime()+7*864e5);
+  var o={day:'numeric',month:'short',timeZone:'UTC'};return 'vie '+a.toLocaleDateString('es-CO',o)+' 2 p.m. – vie '+b.toLocaleDateString('es-CO',o)+' 2 p.m.'}
+function inicioSemana(){var col=new Date(Date.now()-5*3600e3),at=(col.getUTCDay()+2)%7,ini=Date.UTC(col.getUTCFullYear(),col.getUTCMonth(),col.getUTCDate()-at,14);
+  if(ini>col.getTime())ini-=7*864e5;return new Date(ini).toISOString().slice(0,10)}
+function sdkPayPal(loc){return new Promise(function(ok,mal){var sc=document.createElement('script');
+  sc.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(PAYPAL_CLIENT)+'&currency=USD&intent=capture&components=buttons'+(loc?'&locale='+loc:'');
+  sc.onload=function(){window.paypal&&window.paypal.Buttons?ok(window.paypal):(sc.remove(),mal(new Error('PayPal no cargó')))};
+  sc.onerror=function(){sc.remove();mal(new Error('No se pudo cargar PayPal'))};document.head.appendChild(sc)})}
+function cargarPayPal(){if(window.paypal&&window.paypal.Buttons)return Promise.resolve(window.paypal);if(ppCarga)return ppCarga;
+  ppCarga=sdkPayPal('es_XC').catch(function(){return sdkPayPal('es_ES')}).catch(function(){return sdkPayPal('')}).catch(function(e){ppCarga=null;throw e});return ppCarga}
+function copySus(u){var c=$('sus');c.classList.remove('hide');if(!c.innerHTML)c.innerHTML='<div class="mut">Cargando tu suscripción…</div>';
+  var pr=PRECIOS?Promise.resolve(PRECIOS):fetch(SERVIDOR+'/wompi/precios').then(function(r){return r.ok?r.json():null}).catch(function(){return null});
+  // primera vez: el servidor crea los 7 días de prueba
+  var alta=u.getIdToken().then(function(t){return fetch(SERVIDOR+'/copy/alta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t})})}).catch(function(){});
+  return Promise.all([pr,alta]).then(function(r){PRECIOS=r[0];
+    return Promise.all([getDoc(doc(db,'copy_cuentas',u.uid)),getDoc(doc(db,'copy_reportes',u.uid)).catch(function(){return null}),
+      getDocs(query(collection(db,'copy_cobros'),where('uid','==',u.uid))).catch(function(){return {docs:[]}})])
+  }).then(function(r){pintarSus(u,r[0].exists()?r[0].data():null,r[1]&&r[1].exists()?r[1].data():null,r[2].docs.map(function(d){var x=d.data();x.id=d.id;return x}))})
+  .catch(function(e){c.innerHTML='<h3>Tu suscripción al Copy</h3><p class="dn">No pude cargarla ('+esc(e&&e.code||e&&e.message||'error')+'). Recarga la página.</p>'})}
+function pintarSus(u,cta,rep,cobros){var c=$('sus'),ahora=new Date(),v=cta?tsD(cta.vence):null,pausado=cta&&cta.pausado,vig=v&&v>ahora;
+  cobros.sort(function(a,b){return a.semana<b.semana?1:-1});
+  var pend=cobros.filter(function(x){return x.estado==='pendiente'}),trm=PRECIOS&&PRECIOS.activo?PRECIOS.trm:0;
+  var est=!cta?['pe','Sin suscripción']:pausado?['no','Copia pausada · pago pendiente']:!vig?['no','Suscripción vencida']:cta.prueba?['pe','Prueba gratis hasta '+fDia(v)]:['ok','Activa hasta '+fDia(v)];
+  var h='<div class="susH"><h3>Tu suscripción al Copy</h3><span class="pill '+est[0]+'">'+est[1]+'</span></div>'+
+    '<p class="mut" style="font-size:13px;margin:6px 0 12px">'+MES_USD+' USD al mes por estar en el Copy, más el <b>'+PCT+' % de la ganancia de tu cuenta cada semana</b> (de viernes 2 p.m. a viernes 2 p.m.; el cobro sale el viernes a las 2 p.m. y tienes hasta el domingo 4 p.m. para pagarlo). Si una semana pierdes, primero recuperas esa pérdida antes de volver a pagar el '+PCT+' %. Los depósitos y retiros no cuentan como ganancia.</p>';
+  // cobros pendientes primero
+  pend.forEach(function(x){var vp=tsD(x.vence_pago);
+    h+='<div class="cob pen"><div class="cobH"><b>Cobro de la semana '+semTxt(x.semana)+'</b><span class="dn">'+usd(x.monto_usd)+'</span></div>'+
+      '<div class="mut" style="font-size:12.5px">Ganancia '+usd(x.pnl)+(x.deficit_prev>0?' − pérdidas por recuperar '+usd(x.deficit_prev):'')+' = '+usd(x.base)+' × '+PCT+' %'+(vp?' · paga antes del <b>'+vp.toLocaleString('es-CO',{weekday:'long',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+'</b> para que no se pause la copia':'')+'</div>'+
+      payBox('w'+x.semana.replace(/-/g,''),+x.monto_usd,trm)+'</div>'});
+  // mensualidad
+  var dl=v?Math.ceil((v-ahora)/864e5):null;
+  h+='<div class="cob"><div class="cobH"><b>Mensualidad del Copy</b><span>'+MES_USD+' USD / 30 días</span></div>'+
+    '<div class="mut" style="font-size:12.5px">'+(vig?'Te quedan '+dl+' día'+(dl===1?'':'s')+'. Si pagas ahora, los 30 días se suman a los que te quedan.':'Paga para que el seguidor vuelva a copiar las señales.')+'</div>'+payBox('cmes',MES_USD,trm)+'</div>';
+  // semana actual
+  var sem=inicioSemana();
+  if(rep&&rep.semana===sem){var k=/^US[Cc]/.test(rep.moneda||'')?0.01:1,pnl=(+rep.pnl||0)*k,def=cta?+cta.deficit||0:0,base=pnl-def,est40=base>0?base*PCT/100:0;
+    h+='<div class="cob"><div class="cobH"><b>Esta semana · '+semTxt(sem)+'</b><span class="'+(pnl>=0?'up':'dn')+'">'+(pnl>=0?'+':'')+usd(pnl)+'</span></div>'+
+      '<div class="kv"><span>Capital al iniciar la semana</span><b>'+usd((+rep.bal_inicio||0)*k)+'</b></div>'+
+      '<div class="kv"><span>Balance actual</span><b>'+usd((+rep.balance||0)*k)+'</b></div>'+
+      ((+rep.movimientos||0)?'<div class="kv"><span>Depósitos / retiros (no cuentan)</span><b>'+usd((+rep.movimientos||0)*k)+'</b></div>':'')+
+      (def>0?'<div class="kv"><span>Pérdidas por recuperar</span><b class="dn">'+usd(def)+'</b></div>':'')+
+      '<div class="kv"><span>'+PCT+' % estimado a pagar el viernes 2 p.m.</span><b>'+usd(est40)+'</b></div>'+
+      '<div class="mut" style="font-size:11.5px;margin-top:4px">Actualizado '+(tsD(rep.t)?tsD(rep.t).toLocaleString('es-CO',{weekday:'short',hour:'numeric',minute:'2-digit'}):'')+' por tu seguidor MT5.</div></div>'}
+  else h+='<div class="cob"><div class="cobH"><b>Esta semana · '+semTxt(sem)+'</b></div><div class="mut" style="font-size:12.5px">Aún no hay datos: deja encendido el seguidor JGTA_Seguidor (versión 2) en tu MT5 y aquí verás tu ganancia de la semana.</div></div>';
+  // historial
+  var hist=cobros.filter(function(x){return x.estado!=='pendiente'}).slice(0,8);
+  if(hist.length)h+='<h3 style="margin:14px 0 6px;font-size:15px">Semanas anteriores</h3><div class="tw"><table><thead><tr><th>Semana</th><th>Ganancia</th><th>'+PCT+' %</th><th>Estado</th></tr></thead><tbody>'+
+    hist.map(function(x){return '<tr><td>'+semTxt(x.semana)+'</td><td class="'+(x.pnl>=0?'up':'dn')+'">'+usd(x.pnl)+'</td><td>'+usd(x.monto_usd)+'</td><td>'+(x.estado==='pagado'?'<span class="up">Pagado</span>':x.estado==='sin_cobro'?'<span class="mut">'+(x.deficit_nuevo>0?'Sin cobro (recuperas '+usd(x.deficit_nuevo)+')':'Sin cobro')+'</span>':esc(x.estado))+'</td></tr>'}).join('')+'</tbody></table></div>';
+  c.innerHTML=h;
+  // botones de pago
+  c.querySelectorAll('[data-wp]').forEach(function(b){b.onclick=function(){var plan=b.getAttribute('data-wp'),t0=b.textContent;b.disabled=true;b.textContent='Abriendo Wompi…';
+    u.getIdToken().then(function(t){return fetch(SERVIDOR+'/wompi/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({producto:'copy',plan:plan,token:t,vuelta:location.origin+location.pathname+'?pago=wompi'})})})
+      .then(function(r){return r.json().then(function(x){if(!r.ok||!x.url)throw new Error(x.error||'No se pudo abrir Wompi');location.href=x.url})})
+      .catch(function(e){toast(e.message);b.disabled=false;b.textContent=t0})}});
+  var cajas=c.querySelectorAll('[data-pp]');
+  if(cajas.length)cargarPayPal().then(function(pp){cajas.forEach(function(caja){var plan=caja.getAttribute('data-pp'),val=caja.getAttribute('data-usd');caja.innerHTML='';
+    pp.Buttons({style:{layout:'horizontal',color:'gold',shape:'pill',label:'pay',height:40,tagline:false},
+      createOrder:function(d,a){return a.order.create({intent:'CAPTURE',purchase_units:[{reference_id:plan,custom_id:u.uid+'|'+plan,
+        description:(plan==='cmes'?'Copy Trading mensual':'Copy Trading · '+PCT+' % semana')+' · '+(u.email||'').split('@')[0],amount:{currency_code:'USD',value:val}}],
+        application_context:{brand_name:'Gold Trading Academy',shipping_preference:'NO_SHIPPING',user_action:'PAY_NOW'}})},
+      onApprove:function(d,a){return a.order.capture().then(function(){caja.innerHTML='<b class="up">✓ Pago recibido, activando…</b>';esperarPago(u,true)})},
+      onCancel:function(){toast('Pago cancelado')},
+      onError:function(e){console.error(e);toast('PayPal no pudo procesar el pago. Intenta de nuevo.')}}).render(caja)})
+  }).catch(function(e){cajas.forEach(function(x){x.innerHTML='<span class="mut" style="font-size:12px">'+esc(e.message)+'. Desactiva el bloqueador de anuncios / VPN y recarga.</span>'})})}
+function payBox(plan,montoUsd,trm){var val=(Math.round(montoUsd*100)/100).toFixed(2);
+  return '<div class="pagos">'+(trm?'<button class="btn" data-wp="'+plan+'">Pagar '+cop(montoUsd*trm)+' · PSE, Nequi, tarjeta</button>':'')+
+    '<div class="ppc" data-pp="'+plan+'" data-usd="'+val+'"><span class="mut" style="font-size:12px">Cargando PayPal…</span></div></div>'}
+function esperarPago(u,pp){history.replaceState(null,'',location.pathname);PAGO_WOMPI=false;toast(pp?'Confirmando tu pago con PayPal…':'Confirmando tu pago con Wompi…');
+  var n=0,antes=JSON.stringify(null),mira=function(){getDoc(doc(db,'copy_cuentas',u.uid)).then(function(d){var x=d.exists()?d.data():{},up=x.ultimo_pago,t=up&&up.fecha&&up.fecha.toMillis?up.fecha.toMillis():0;
+    if(t>Date.now()-30*60e3){toast('¡Pago recibido! Gracias.');copySus(u);return}
+    if(++n<30)setTimeout(mira,4000);else{toast('Tu pago está registrado. Si en unos minutos no se refleja, escríbele al profesor.');copySus(u)}}).catch(function(){if(++n<30)setTimeout(mira,4000)})};mira()}
+// ----- panel del profesor: cobros -----
+function cobrosAdmin(){var L=$('cL');L.innerHTML='Cargando…';
+  Promise.all([getDocs(collection(db,'copy_cuentas')),getDocs(collection(db,'copy_cobros')),getDocs(collection(db,'copy_reportes')).catch(function(){return {docs:[]}})]).then(function(r){
+    var C={},R={},P={};r[0].docs.forEach(function(d){C[d.id]=d.data()});r[2].docs.forEach(function(d){R[d.id]=d.data()});
+    var todos=r[1].docs.map(function(d){var x=d.data();x.id=d.id;return x});
+    todos.forEach(function(x){(P[x.uid]=P[x.uid]||[]).push(x)});
+    var pend=todos.filter(function(x){return x.estado==='pendiente'}),totP=pend.reduce(function(a,x){return a+(+x.monto_usd||0)},0),
+        cobr=todos.filter(function(x){return x.estado==='pagado'}).reduce(function(a,x){return a+(+x.monto_usd||0)},0),sem=inicioSemana(),ahora=new Date();
+    var h='<div class="kv"><span>Alumnos en el Copy</span><b>'+Object.keys(C).length+'</b></div><div class="kv"><span>Por cobrar (40 %)</span><b class="dn">'+usd(totP)+'</b></div><div class="kv"><span>Cobrado (40 %, total)</span><b class="up">'+usd(cobr)+'</b></div>'+
+      '<p class="mut" style="font-size:12px">Los cobros se generan solos el viernes 2:00 p.m. (semana de viernes a viernes) y quien no pague antes del domingo 4:00 p.m. queda pausado. Aquí puedes marcar pagos recibidos por otro medio.</p>';
+    h+='<div class="tw"><table><thead><tr><th>Alumno</th><th>Suscripción</th><th>Semana actual</th><th>Pérdidas x recuperar</th><th>Pendiente</th><th></th></tr></thead><tbody>'+
+      Object.keys(C).sort(function(a,b){return (C[a].nombre||'').localeCompare(C[b].nombre||'')}).map(function(id){var x=C[id],v=tsD(x.vence),rep=R[id],pe=(P[id]||[]).filter(function(c){return c.estado==='pendiente'});
+        var k=rep&&/^US[Cc]/.test(rep.moneda||'')?0.01:1;
+        return '<tr><td><b>'+esc(x.nombre||id)+'</b></td><td class="'+(x.pausado?'dn':v&&v>ahora?'up':'dn')+'">'+(x.pausado?'PAUSADA · ':'')+(x.prueba?'Prueba · ':'')+fDia(v)+'</td>'+
+          '<td>'+(rep&&rep.semana===sem?'<span class="'+(rep.pnl>=0?'up':'dn')+'">'+usd((+rep.pnl||0)*k)+'</span>':'<span class="mut">sin reporte</span>')+'</td>'+
+          '<td>'+((+x.deficit||0)>0?usd(x.deficit):'-')+'</td>'+
+          '<td>'+(pe.length?pe.map(function(c){return '<div class="dn">'+usd(c.monto_usd)+' <button class="btn sm" data-mp="'+c.id+'">Marcar pagado</button></div>'}).join(''):'-')+'</td>'+
+          '<td style="white-space:nowrap"><button class="btn sec sm" data-dias="'+id+'">+30 días</button> <button class="btn sec sm" data-pz="'+id+'" data-v="'+(x.pausado?'0':'1')+'">'+(x.pausado?'Reanudar':'Pausar')+'</button></td></tr>'}).join('')+
+      '</tbody></table></div>';
+    L.innerHTML=h;
+    L.querySelectorAll('[data-mp]').forEach(function(b){b.onclick=function(){if(!confirm('¿Marcar este cobro como pagado?'))return;b.disabled=true;var id=b.getAttribute('data-mp'),uid=id.split('_')[0];
+      updateDoc(doc(db,'copy_cobros',id),{estado:'pagado',pagado_en:serverTimestamp(),medio:'manual'}).then(function(){
+        var otros=(P[uid]||[]).filter(function(c){return c.estado==='pendiente'&&c.id!==id});return otros.length?null:updateDoc(doc(db,'copy_cuentas',uid),{pausado:false})})
+      .then(function(){toast('Cobro marcado como pagado');cobrosAdmin()}).catch(function(e){b.disabled=false;toast('No se pudo: '+(e.code||e.message))})}});
+    L.querySelectorAll('[data-dias]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-dias'),v=tsD(C[id].vence),d0=v&&v>new Date()?v:new Date();b.disabled=true;
+      updateDoc(doc(db,'copy_cuentas',id),{vence:Timestamp.fromDate(new Date(d0.getTime()+30*864e5)),prueba:false}).then(function(){toast('+30 días');cobrosAdmin()}).catch(function(e){b.disabled=false;toast('No se pudo: '+(e.code||e.message))})}});
+    L.querySelectorAll('[data-pz]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-pz');b.disabled=true;
+      updateDoc(doc(db,'copy_cuentas',id),{pausado:b.getAttribute('data-v')==='1'}).then(function(){cobrosAdmin()}).catch(function(e){b.disabled=false;toast('No se pudo: '+(e.code||e.message))})}});
+  }).catch(function(e){L.innerHTML='<p class="dn">No pude cargar los cobros ('+esc(e.code||e.message)+'). ¿Ya pegaste las reglas nuevas en Firebase?</p>'})}
 function panelAdmin(){
-  $('tA').onclick=function(){$('tA').classList.add('on');$('tP').classList.remove('on');$('pA').classList.remove('hide');$('pP').classList.add('hide')};
-  $('tP').onclick=function(){$('tP').classList.add('on');$('tA').classList.remove('on');$('pP').classList.remove('hide');$('pA').classList.add('hide')};
+  var pest=function(t){['A','P','C'].forEach(function(k){$('t'+k).classList.toggle('on',k===t);$('p'+k).classList.toggle('hide',k!==t)});if(t==='C')cobrosAdmin()};
+  $('tA').onclick=function(){pest('A')};$('tP').onclick=function(){pest('P')};$('tC').onclick=function(){pest('C')};
   $('spPub').onclick=publica;alumnos()}
 function alumnos(){Promise.all([getDocs(collection(db,'usuarios')),getDocs(collection(db,'conexiones')).catch(function(){return {forEach:function(){}}})]).then(function(rr){var q=rr[0],cx={};rr[1].forEach(function(d){cx[d.id]=d.data()});var a=[];q.forEach(function(d){var x=d.data();a.push({id:d.id,nombre:x.nombre,estado:x.estado,t:x.creado&&x.creado.toMillis?x.creado.toMillis():0,c:cx[d.id]||null})});
   var ord={pendiente:0,activo:1,bloqueado:2};a.sort(function(x,y){return ((ord[x.estado]==null?3:ord[x.estado])-(ord[y.estado]==null?3:ord[y.estado]))||(y.t-x.t)});
