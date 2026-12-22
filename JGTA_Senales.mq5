@@ -11,7 +11,7 @@
 //|  Es independiente de JGTA_Copier. Pueden correr los dos a la vez.|
 //+------------------------------------------------------------------+
 #property copyright "Gold Trading Academy"
-#property version   "1.01"
+#property version   "1.02"
 #property description "Publica automáticamente las operaciones como señales en el Journal"
 
 input group "=== Firebase (usa la cuenta BOT, no la de admin) ==="
@@ -47,6 +47,8 @@ int OnInit()
       return(INIT_PARAMETERS_INCORRECT);
      }
    g_inicio = TimeCurrent();
+   g_noIntentarHasta = 0;            // al cambiar parametros MT5 conserva las globales: empezar de cero
+   g_token = "";
    EventSetTimer(MathMax(1, InpTimerSeg));
    g_estado = "iniciando…";
    Panel();
@@ -128,7 +130,11 @@ int Http(const string metodo, const string url, const string cuerpo, string &res
 bool Login()
   {
    if(GetTickCount64() < g_noIntentarHasta)
+     {
+      if(StringFind(g_estado, "No pude iniciar") != 0)
+         g_estado = "esperando para volver a iniciar sesión (" + (string)((g_noIntentarHasta - GetTickCount64()) / 60000 + 1) + " min)";
       return false;
+     }
    string r;
    string body = "{\"email\":\"" + Esc(InpEmail) + "\",\"password\":\"" + Esc(InpClave) + "\",\"returnSecureToken\":true}";
    int c = Http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + InpApiKey, body, r);
@@ -316,6 +322,9 @@ void OnTimer()
            }
         }
      }
+
+   if(g_estado == "iniciando…")
+      g_estado = "conectado · esperando operaciones";
 
    // 2) nuevas posiciones
    for(int i = 0; i < PositionsTotal(); i++)
